@@ -1,0 +1,6 @@
+{
+  "name": "ذِكري | Zikri",
+  "description": "تطبيق إسلامي متكامل للأذكار والأدعية الموثقة بالسند والدرجة مع رفيق الذكر الذكي",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
