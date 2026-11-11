@@ -56,6 +56,8 @@ import com.example.presentation.list.DhikrListScreen
 import com.example.presentation.list.DhikrListViewModel
 import com.example.presentation.quran.QuranDuasScreen
 import com.example.presentation.quran.QuranDuasViewModel
+import com.example.presentation.sebha.DigitalSebhaScreen
+import com.example.presentation.sebha.DigitalSebhaViewModel
 import com.example.presentation.settings.SettingsScreen
 import com.example.presentation.settings.SettingsViewModel
 import com.example.presentation.settings.VerificationPolicyScreen
@@ -172,6 +174,9 @@ fun MainAppNavigation(
                         },
                         onOpenAiClick = {
                             navController.navigate(Screen.Ai.route)
+                        },
+                        onOpenSebhaClick = {
+                            navController.navigate("sebha")
                         }
                     )
                 }
@@ -318,6 +323,20 @@ fun MainAppNavigation(
                     )
                     DhikrDetailPagerScreen(
                         viewModel = detailViewModel,
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+
+                // 10. Futuristic Digital Sebha
+                composable("sebha") {
+                    val sebhaViewModel: DigitalSebhaViewModel = viewModel(
+                        factory = DigitalSebhaViewModel.Factory(
+                            appContainer.dhikrRepository,
+                            appContainer.preferencesRepository
+                        )
+                    )
+                    DigitalSebhaScreen(
+                        viewModel = sebhaViewModel,
                         onBackClick = { navController.popBackStack() }
                     )
                 }

@@ -28,14 +28,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by appContainer.preferencesRepository.themeMode
                 .collectAsStateWithLifecycle(initialValue = "LIGHT")
+            val themePalette by appContainer.preferencesRepository.themePalette
+                .collectAsStateWithLifecycle(initialValue = "EMERALD")
+            val isGlowingEnabled by appContainer.preferencesRepository.isGlowingEnabled
+                .collectAsStateWithLifecycle(initialValue = true)
 
             val isDark = when (themeMode) {
                 "DARK" -> true
                 "LIGHT" -> false
-                else -> false
+                else -> isSystemInDarkTheme()
             }
 
-            ZikriTheme(darkTheme = isDark) {
+            ZikriTheme(
+                darkTheme = isDark,
+                palette = themePalette,
+                isGlowing = isGlowingEnabled
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

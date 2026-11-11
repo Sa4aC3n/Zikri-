@@ -14,7 +14,13 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     val themeMode: StateFlow<String> = preferencesRepository.themeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "SYSTEM")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "LIGHT")
+
+    val themePalette: StateFlow<String> = preferencesRepository.themePalette
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "EMERALD")
+
+    val isGlowingEnabled: StateFlow<Boolean> = preferencesRepository.isGlowingEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val fontSizeScale: StateFlow<Float> = preferencesRepository.fontSizeScale
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
@@ -39,6 +45,14 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: String) {
         viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+    }
+
+    fun setThemePalette(palette: String) {
+        viewModelScope.launch { preferencesRepository.setThemePalette(palette) }
+    }
+
+    fun setGlowingEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setGlowingEnabled(enabled) }
     }
 
     fun setFontSizeScale(scale: Float) {

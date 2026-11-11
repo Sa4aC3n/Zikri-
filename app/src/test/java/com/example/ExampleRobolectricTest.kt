@@ -30,4 +30,20 @@ class ExampleRobolectricTest {
         val morningItems = items.filter { it.categoryId == "morning" }
         assertTrue(morningItems.isNotEmpty())
     }
+
+    @Test
+    fun `launcher icons and primary app logo resources resolve cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val launcher = context.getDrawable(R.mipmap.ic_launcher)
+        val launcherRound = context.getDrawable(R.mipmap.ic_launcher_round)
+        val appLogo = context.getDrawable(R.drawable.app_logo)
+        val adaptiveBg = context.getDrawable(R.drawable.ic_launcher_bg)
+        val adaptiveFg = context.getDrawable(R.drawable.ic_launcher_fg)
+
+        org.junit.Assert.assertNotNull(launcher)
+        org.junit.Assert.assertNotNull(launcherRound)
+        org.junit.Assert.assertNotNull(appLogo)
+        org.junit.Assert.assertNotNull(adaptiveBg)
+        org.junit.Assert.assertNotNull(adaptiveFg)
+    }
 }

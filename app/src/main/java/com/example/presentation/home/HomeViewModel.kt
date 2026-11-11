@@ -22,7 +22,7 @@ data class HomeUiState(
     val morningCount: Int = 0,
     val eveningCount: Int = 0,
     val totalRecitationsToday: Int = 0,
-    val dailyGoalProgress: Float = 0.45f,
+    val dailyGoalProgress: Float = 0f,
     val searchQuery: String = "",
     val searchResults: List<DhikrItem> = emptyList(),
     val isSearching: Boolean = false
@@ -58,14 +58,18 @@ class HomeViewModel(
         viewModelScope.launch {
             dhikrRepository.getAllVerifiedDhikr().collect { items ->
                 val random = items.find { it.title.contains("سبحان الله وبحمده (100 مرة)") } ?: items.firstOrNull()
-                val completedCount = items.count { it.completedTodayCount >= it.repeatCount && it.repeatCount > 0 }
+                val primaryItems = items.filter { it.categoryId in setOf("morning", "evening", "after_prayer", "sleep") }
+                val targetList = if (primaryItems.isNotEmpty()) primaryItems else items
+                val completedCount = targetList.count { it.completedTodayCount >= it.repeatCount && it.repeatCount > 0 }
                 val totalRecitations = items.sumOf { it.completedTodayCount }
-                val progress = if (items.isNotEmpty()) (completedCount.toFloat() / items.size.toFloat()).coerceIn(0f, 1f) else 0f
+                val progress = if (targetList.isNotEmpty()) {
+                    (completedCount.toFloat() / targetList.size.toFloat()).coerceIn(0f, 1f)
+                } else 0f
 
                 _uiState.value = _uiState.value.copy(
                     dailyDhikr = random,
                     totalRecitationsToday = totalRecitations,
-                    dailyGoalProgress = if (progress == 0f) 0.35f else progress
+                    dailyGoalProgress = progress
                 )
             }
         }

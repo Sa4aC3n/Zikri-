@@ -135,6 +135,16 @@ class DhikrRepository(
         )
     }
 
+    suspend fun recordGeneralTasbih(count: Int = 1) {
+        val today = getTodayString()
+        val record = progressDao.getUserRecord(today) ?: UserDailyRecordEntity(dateString = today)
+        progressDao.upsertUserRecord(
+            record.copy(
+                totalCount = record.totalCount + count
+            )
+        )
+    }
+
     suspend fun resetCounter(dhikrId: Long) {
         val today = getTodayString()
         progressDao.resetCounter(today, dhikrId)
@@ -148,14 +158,59 @@ class DhikrRepository(
         return combine(
             progressDao.getTotalRecitationsFlow(),
             progressDao.getActiveDaysCountFlow(),
+            progressDao.getRecentDailyRecordsFlow(),
             dhikrDao.getFavorites()
-        ) { total, activeDays, favorites ->
+        ) { total, activeDays, recentRecords, favorites ->
+            val streak = calculateConsecutiveStreak(recentRecords)
             UserStats(
                 totalRecitations = total ?: 0,
-                activeDaysCount = maxOf(1, activeDays),
-                streakDays = maxOf(1, activeDays),
+                activeDaysCount = activeDays,
+                streakDays = streak,
                 favoritesCount = favorites.size
             )
         }
+    }
+
+    private fun calculateConsecutiveStreak(records: List<UserDailyRecordEntity>): Int {
+        val activeDates = records
+            .filter { it.totalCount > 0 }
+            .map { it.dateString }
+            .toSet()
+
+        if (activeDates.isEmpty()) return 0
+
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        var checkDate = sdf.format(cal.time)
+
+        var streak = 0
+        if (activeDates.contains(checkDate)) {
+            streak++
+            while (true) {
+                cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+                checkDate = sdf.format(cal.time)
+                if (activeDates.contains(checkDate)) {
+                    streak++
+                } else {
+                    break
+                }
+            }
+        } else {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            checkDate = sdf.format(cal.time)
+            if (activeDates.contains(checkDate)) {
+                streak++
+                while (true) {
+                    cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+                    checkDate = sdf.format(cal.time)
+                    if (activeDates.contains(checkDate)) {
+                        streak++
+                    } else {
+                        break
+                    }
+                }
+            }
+        }
+        return streak
     }
 }

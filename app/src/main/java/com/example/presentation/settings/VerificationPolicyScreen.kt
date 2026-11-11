@@ -111,6 +111,15 @@ fun VerificationPolicyScreen(
                     )
                 }
 
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+
+                item {
+                    PolicyCard(
+                        title = "5. الخصوصية والعمل المحلي الكامل 🔒",
+                        content = "• يعمل التطبيق محليًا بنسبة 100% دون إنترنت (Offline).\n• لا يتطلب أي تسجيل دخول أو إنشاء حساب أو جمع بيانات شخصية.\n• كافة إحصائيات التسبيح والورد والمفضلات تُحفظ في قاعدة بيانات هاتفك المحلية فقط ولا ترفع إلى أي خوادم أو تخزين سحابي."
+                    )
+                }
+
                 item { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }

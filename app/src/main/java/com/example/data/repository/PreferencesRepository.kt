@@ -17,18 +17,20 @@ class PreferencesRepository(private val context: Context) {
 
     companion object {
         val KEY_DARK_MODE = stringPreferencesKey("theme_mode") // "SYSTEM", "LIGHT", "DARK"
-        val KEY_FONT_SIZE_SCALE = floatPreferencesKey("font_size_scale") // 1.0f (Normal), 1.15f (Large), 1.3f (Extra Large)
+        val KEY_THEME_PALETTE = stringPreferencesKey("theme_palette") // "EMERALD", "GOLD", "SAPPHIRE", "ROSE", "TURQUOISE"
+        val KEY_GLOWING_ENABLED = booleanPreferencesKey("glowing_enabled")
+        val KEY_FONT_SIZE_SCALE = floatPreferencesKey("font_size_scale") // 1.0f, 1.15f, 1.3f
         val KEY_VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
         val KEY_SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val KEY_NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val KEY_MORNING_TIME = stringPreferencesKey("morning_reminder_time")
         val KEY_EVENING_TIME = stringPreferencesKey("evening_reminder_time")
         val KEY_SLEEP_TIME = stringPreferencesKey("sleep_reminder_time")
-        val KEY_DAILY_GOAL_ISTIGHFAR = stringPreferencesKey("daily_goal_istighfar")
-        val KEY_DAILY_GOAL_SALAWAT = stringPreferencesKey("daily_goal_salawat")
     }
 
     val themeMode: Flow<String> = context.dataStore.data.map { it[KEY_DARK_MODE] ?: "LIGHT" }
+    val themePalette: Flow<String> = context.dataStore.data.map { it[KEY_THEME_PALETTE] ?: "EMERALD" }
+    val isGlowingEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_GLOWING_ENABLED] ?: true }
     val fontSizeScale: Flow<Float> = context.dataStore.data.map { it[KEY_FONT_SIZE_SCALE] ?: 1.0f }
     val isVibrationEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_VIBRATION_ENABLED] ?: true }
     val isSoundEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_SOUND_ENABLED] ?: false }
@@ -39,6 +41,14 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: String) {
         context.dataStore.edit { it[KEY_DARK_MODE] = mode }
+    }
+
+    suspend fun setThemePalette(palette: String) {
+        context.dataStore.edit { it[KEY_THEME_PALETTE] = palette }
+    }
+
+    suspend fun setGlowingEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_GLOWING_ENABLED] = enabled }
     }
 
     suspend fun setFontSizeScale(scale: Float) {

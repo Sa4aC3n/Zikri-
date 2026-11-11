@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
         DailyCounterEntity::class,
         UserDailyRecordEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "zikri_verified_database.db"
                 )
                     .addCallback(DatabaseCallback(scope))
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
                 INSTANCE = instance
                 instance
@@ -63,8 +63,10 @@ abstract class AppDatabase : RoomDatabase() {
                 super.onOpen(db)
                 INSTANCE?.let { database ->
                     scope.launch(Dispatchers.IO) {
-                        if (database.dhikrDao().getCount() == 0) {
-                            populateInitialData(database.dhikrDao())
+                        val currentCount = database.dhikrDao().getCount()
+                        val initialItems = PrepopulatedData.getInitialDhikrItems()
+                        if (currentCount < initialItems.size) {
+                            database.dhikrDao().insertAll(initialItems)
                         }
                     }
                 }

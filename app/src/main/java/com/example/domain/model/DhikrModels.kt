@@ -79,7 +79,7 @@ data class UserStats(
     val totalRecitations: Int = 0,
     val morningSessionsCount: Int = 0,
     val eveningSessionsCount: Int = 0,
-    val streakDays: Int = 1,
+    val streakDays: Int = 0,
     val favoritesCount: Int = 0,
-    val activeDaysCount: Int = 1
+    val activeDaysCount: Int = 0
 )

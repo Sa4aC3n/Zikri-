@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,22 +58,72 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.domain.model.DhikrCategory
 import com.example.domain.model.DhikrItem
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.DhikrCard
 import com.example.ui.theme.AccentCoral
 import com.example.ui.theme.AccentGold
-import com.example.ui.theme.SkyBlueContainerLight
-import com.example.ui.theme.SkyBluePrimaryLight
-import com.example.ui.theme.TealContainerLight
-import com.example.ui.theme.TealSecondaryLight
+import com.example.ui.theme.IslamicArabesqueWatermark
+import com.example.ui.theme.LocalGlowColor
+import com.example.ui.theme.LocalGlowingEnabled
+import com.example.ui.theme.spiritualGlowBorder
+import java.util.Calendar
+
+data class ContextualWirdInfo(
+    val title: String,
+    val subtitle: String,
+    val categoryId: String,
+    val categoryTitle: String,
+    val iconEmoji: String,
+    val timeBadge: String
+)
+
+fun getCurrentContextualWird(): ContextualWirdInfo {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when (hour) {
+        in 4..11 -> ContextualWirdInfo(
+            title = "ورد الصباح المبارك 🌅",
+            subtitle = "«أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له»",
+            categoryId = "morning",
+            categoryTitle = "أذكار الصباح",
+            iconEmoji = "🌅",
+            timeBadge = "الوقت الأنسب الآن"
+        )
+        in 12..15 -> ContextualWirdInfo(
+            title = "أذكار ما بعد الصلوات 🕌",
+            subtitle = "«أستغفر الله، أستغفر الله، أستغفر الله، اللهم أنت السلام ومنك السلام»",
+            categoryId = "after_prayer",
+            categoryTitle = "أذكار بعد الصلاة",
+            iconEmoji = "🕌",
+            timeBadge = "الوقت الأنسب الآن"
+        )
+        in 16..21 -> ContextualWirdInfo(
+            title = "ورد المساء المبارك 🌇",
+            subtitle = "«أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له»",
+            categoryId = "evening",
+            categoryTitle = "أذكار المساء",
+            iconEmoji = "🌇",
+            timeBadge = "الوقت الأنسب الآن"
+        )
+        else -> ContextualWirdInfo(
+            title = "أذكار النوم والسكينة 🌙",
+            subtitle = "«باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها»",
+            categoryId = "sleep",
+            categoryTitle = "أذكار النوم",
+            iconEmoji = "🌙",
+            timeBadge = "الوقت الأنسب الآن"
+        )
+    }
+}
 
 @Composable
 fun HomeScreen(
@@ -79,11 +131,14 @@ fun HomeScreen(
     onCategoryClick: (String, String) -> Unit,
     onDhikrClick: (Long) -> Unit,
     onOpenAiClick: () -> Unit,
+    onOpenSebhaClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userStats by viewModel.userStats.collectAsStateWithLifecycle()
     val fontScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         LazyColumn(
@@ -93,7 +148,7 @@ fun HomeScreen(
                 .testTag("home_screen"),
             contentPadding = PaddingValues(bottom = 90.dp)
         ) {
-            // 1. Top Greeting Header
+            // 1. Top Greeting Header with Arabesque touch
             item {
                 HomeHeaderSection(
                     streakDays = userStats.streakDays,
@@ -162,34 +217,50 @@ fun HomeScreen(
                     }
                 }
             } else {
-                // 3. Highlight Card: ذكر اليوم
+                // 3. Futuristic Feature 1: Smart Time-Contextual Wird Engine
+                item {
+                    TimeContextualWirdCard(
+                        onStartWird = { catId, catTitle -> onCategoryClick(catId, catTitle) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+
+                // 4. Futuristic Feature 2: Digital Sebha Promo Card
+                item {
+                    DigitalSebhaPromoCard(
+                        onClick = onOpenSebhaClick,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+
+                // 5. Highlight Card: ذكر اليوم المختار
                 uiState.dailyDhikr?.let { dhikr ->
                     item {
                         DailyDhikrHighlightCard(
                             dhikr = dhikr,
                             onStartClick = { onDhikrClick(dhikr.id) },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                 }
 
-                // 4. Daily Wird Progress Card
+                // 6. Daily Wird Progress Card
                 item {
                     DailyWirdProgressCard(
                         progress = uiState.dailyGoalProgress,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
-                // 5. AI Assistant Banner Card
+                // 7. AI Assistant Banner Card
                 item {
                     AiAssistantPromoCard(
                         onClick = onOpenAiClick,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
-                // 6. Primary Categories Header
+                // 8. Primary Categories Header
                 item {
                     Row(
                         modifier = Modifier
@@ -213,7 +284,7 @@ fun HomeScreen(
                     }
                 }
 
-                // 7. Categories Grid (Inlined items)
+                // 9. Categories Grid (Inlined items)
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                         val chunked = uiState.categories.chunked(2)
@@ -255,33 +326,57 @@ fun HomeHeaderSection(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                         MaterialTheme.colorScheme.background
                     )
                 )
             )
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp)
     ) {
+        // Decorative Arabesque Watermark in Header
+        IslamicArabesqueWatermark(
+            modifier = Modifier
+                .size(120.dp)
+                .align(Alignment.CenterEnd),
+            color = MaterialTheme.colorScheme.primary,
+            alpha = 0.05f
+        )
+
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "السلام عليكم ورحمة الله وبركاته 🌿",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.app_logo),
+                        contentDescription = "شعار تطبيق ذِكري",
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(11.dp))
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "اجعل لسانك رطبًا بذكر الله تعالى",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "السلام عليكم ورحمة الله 🌿",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "اجعل لسانك رطبًا بذكر الله تعالى",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Streak pill
                 Surface(
@@ -359,21 +454,214 @@ fun HomeSearchBar(
     )
 }
 
+/**
+ * Smart Time-Contextual Wird Engine Card.
+ * Dynamically suggests the appropriate wird based on the user's current device hour.
+ */
+@Composable
+fun TimeContextualWirdCard(
+    onStartWird: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val wird = getCurrentContextualWird()
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.primary
+            )
+            .testTag("contextual_wird_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .padding(18.dp)
+        ) {
+            IslamicArabesqueWatermark(
+                modifier = Modifier
+                    .size(90.dp)
+                    .align(Alignment.CenterEnd),
+                color = MaterialTheme.colorScheme.primary,
+                alpha = 0.05f
+            )
+
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = wird.iconEmoji, fontSize = 22.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = wird.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = wird.timeBadge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = wird.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 22.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Button(
+                        onClick = { onStartWird(wird.categoryId, wird.categoryTitle) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.testTag("start_contextual_wird_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "ابدأ الورد الآن", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dedicated Banner for the Futuristic Digital Sebha.
+ */
+@Composable
+fun DigitalSebhaPromoCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline
+            )
+            .testTag("digital_sebha_promo_card")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(46.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Spa,
+                        contentDescription = "السبحة الذكية",
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "السبحة الإلكترونية الذكية ✨",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "عدّاد تسبيح تفاعلي بهالات مضيئة واهتزاز ذكي ومزامنة لإحصائياتك",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun DailyDhikrHighlightCard(
     dhikr: DhikrItem,
     onStartClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline
+            )
             .testTag("daily_dhikr_card")
     ) {
         Box(
@@ -474,14 +762,22 @@ fun DailyWirdProgressCard(
     progress: Float,
     modifier: Modifier = Modifier
 ) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline
+            )
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -589,16 +885,24 @@ fun CategoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .height(100.dp)
             .clickable { onClick() }
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(16.dp)
+            )
             .testTag("category_card_${category.id}")
     ) {
         Column(
@@ -658,6 +962,8 @@ fun getCategoryEmoji(id: String): String {
         "evening" -> "🌇"
         "sleep" -> "🌙"
         "wake_up" -> "☀️"
+        "food" -> "🍽️"
+        "sneezing" -> "🤲"
         "after_prayer" -> "🕌"
         "ablution" -> "💧"
         "home" -> "🏠"
