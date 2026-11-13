@@ -66,7 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
                         val currentCount = database.dhikrDao().getCount()
                         val initialItems = PrepopulatedData.getInitialDhikrItems()
                         if (currentCount < initialItems.size) {
-                            database.dhikrDao().insertAll(initialItems)
+                            database.dhikrDao().insertMissing(initialItems)
                         }
                     }
                 }

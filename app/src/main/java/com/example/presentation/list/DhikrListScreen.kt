@@ -193,6 +193,13 @@ fun DhikrListScreen(
                             }
                             item {
                                 FilterChip(
+                                    selected = uiState.selectedFilter == "GENERAL",
+                                    onClick = { viewModel.setFilter("GENERAL") },
+                                    label = { Text("مأثور وعام") }
+                                )
+                            }
+                            item {
+                                FilterChip(
                                     selected = uiState.selectedFilter == "FAVORITES",
                                     onClick = { viewModel.setFilter("FAVORITES") },
                                     label = { Text("المفضلة ❤️") }

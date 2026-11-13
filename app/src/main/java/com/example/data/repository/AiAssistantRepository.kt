@@ -61,7 +61,7 @@ class AiAssistantRepository(
         }
 
         val responseText = buildString {
-            append("إليك ما ورد في السنة الصحيحة والقرآن الكريم من نصوص موثقة في قاعدة البيانات المحلية:\n\n")
+            append("إليك ما وُثّق في قاعدة بيانات التطبيق المحلية من كتاب الله وسنة نبيه ﷺ وأدعية الكتب المعتمدة:\n\n")
             items.take(3).forEachIndexed { idx, item ->
                 append("${idx + 1}. **${item.title}**\n")
                 append("«${item.arabicText}»\n\n")

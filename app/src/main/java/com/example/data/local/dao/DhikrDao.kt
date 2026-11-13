@@ -47,6 +47,8 @@ interface DhikrDao {
         WHERE isVerified = 1 AND (
             title LIKE '%' || :query || '%' OR 
             arabicText LIKE '%' || :query || '%' OR 
+            sourceName LIKE '%' || :query || '%' OR 
+            benefit LIKE '%' || :query || '%' OR
             tags LIKE '%' || :query || '%'
         )
         LIMIT 10
@@ -58,6 +60,9 @@ interface DhikrDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<DhikrItemEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(items: List<DhikrItemEntity>)
 
     @Query("SELECT COUNT(*) FROM dhikr_items")
     suspend fun getCount(): Int

@@ -32,7 +32,15 @@ object PrepopulatedData {
         DhikrCategory("gratitude", "الشكر والحمد", "الاعتراف بنعم الله تعالى", "favorite"),
         DhikrCategory("istikhara", "دعاء الاستخارة", "طلب الخيرة في سائر الأمور", "explore"),
         DhikrCategory("hajj", "الحج والعمرة", "التلبية وأذكار الطواف والسعي", "flag"),
-        DhikrCategory("friday", "أذكار يوم الجمعة", "الصلاة على النبي ﷺ وساعة الإجابة", "star")
+        DhikrCategory("friday", "أذكار يوم الجمعة", "الصلاة على النبي ﷺ وساعة الإجابة", "star"),
+        DhikrCategory("jawami_duas", "جوامع الدعاء النبوي", "أدعية نبوية جامعة ومخرجة في الصحيحين والسنن", "auto_awesome", isPrimaryWird = true),
+        DhikrCategory("praise_salawat", "الحمد والثناء ومفاتيح الدعاء", "آداب الدعاء والثناء والصلاة على النبي ﷺ", "favorite"),
+        DhikrCategory("guidance_heart", "الهداية وصلاح القلب والإيمان", "الثبات على الدين وسؤال التقى والعفاف", "explore"),
+        DhikrCategory("knowledge_goodness", "العلم النافع وحسن الخاتمة", "طلب العلم والبركة والفوز بالجنة", "menu_book"),
+        DhikrCategory("arafah", "أدعية يوم عرفة", "خلوة مع الله ومختارات يوم عرفة", "flag"),
+        DhikrCategory("laylat_alqadr", "ليلة القدر ورمضان وختم القرآن", "العفو والمناجاة في الليالي المباركة", "nights_stay"),
+        DhikrCategory("deceased", "الدعاء للميت والجنائز", "الأدعية النبوية والمأثورة للمتوفى", "healing"),
+        DhikrCategory("salaf_munajat", "المناجاة والمأثور والدعاء الجامع", "توسلات الأسماء الحسنى ومأثورات السلف", "star")
     )
 
     fun getInitialDhikrItems(): List<DhikrItemEntity> {
@@ -2344,6 +2352,8 @@ object PrepopulatedData {
             explanation = null,
             tags = "أنبياء, علم, هداية, بصيرة"
         )
+
+        idCounter = AdditionalDuaBooksData.appendBookCollections(startId = idCounter, list = list)
 
         return list
     }

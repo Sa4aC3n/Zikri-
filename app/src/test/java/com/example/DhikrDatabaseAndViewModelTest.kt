@@ -2,7 +2,9 @@ package com.example
 
 import com.example.data.local.PrepopulatedData
 import com.example.domain.model.Authenticity
+import com.example.domain.model.SourceType
 import com.example.presentation.home.HomeUiState
+import com.example.presentation.home.getCategoryEmoji
 import com.example.presentation.home.getCurrentContextualWird
 import com.example.presentation.sebha.SebhaUiState
 import org.junit.Assert.assertEquals
@@ -17,13 +19,19 @@ class DhikrDatabaseAndViewModelTest {
         return text.replace(Regex("[\\u064B-\\u0652\\u0670\\u0617-\\u061A]"), "")
     }
 
+    private fun normalizeArabicForDedup(text: String): String {
+        return stripTashkeel(text)
+            .replace(Regex("[﴿﴾«»()\\[\\].,،؛:!؟\\s\\-ـ]"), "")
+            .trim()
+    }
+
     @Test
-    fun `verify all 25 categories have at least one authentic dhikr`() {
+    fun `verify all 33 categories have at least one authentic dhikr and unique emoji`() {
         val categories = PrepopulatedData.categories
         val items = PrepopulatedData.getInitialDhikrItems()
 
-        assertEquals(25, categories.size)
-        assertTrue("Total items should exceed 100", items.size >= 100)
+        assertEquals(33, categories.size)
+        assertTrue("Total items should exceed 190 (was ${items.size})", items.size >= 190)
 
         val itemsByCategory = items.groupBy { it.categoryId }
 
@@ -31,6 +39,13 @@ class DhikrDatabaseAndViewModelTest {
             val categoryItems = itemsByCategory[category.id]
             assertNotNull("Category ${category.id} (${category.title}) must not be null", categoryItems)
             assertTrue("Category ${category.id} (${category.title}) must have at least one dhikr", categoryItems!!.isNotEmpty())
+            assertTrue("Category ${category.id} must have dedicated emoji", getCategoryEmoji(category.id) != "🌿")
+        }
+
+        // Every item must belong to a declared category
+        val declaredIds = categories.map { it.id }.toSet()
+        for (item in items) {
+            assertTrue("Item '${item.title}' references unknown category '${item.categoryId}'", item.categoryId in declaredIds)
         }
     }
 
@@ -42,22 +57,103 @@ class DhikrDatabaseAndViewModelTest {
             assertTrue("Arabic text must not be blank for item: ${item.title}", item.arabicText.isNotBlank())
             assertTrue("Title must not be blank", item.title.isNotBlank())
             assertTrue("SourceName must not be blank for item: ${item.title}", item.sourceName.isNotBlank())
+            assertTrue("Item must be marked verified: ${item.title}", item.isVerified)
 
-            // Authenticity must be SAHIH, HASAN, or QURANIC - strictly NO DAIF or fabricated
+            // Authenticity must be SAHIH, HASAN, QURANIC, MUTHAR, or GENERAL - strictly NO DAIF
             assertTrue(
-                "Authenticity must be strictly SAHIH, HASAN, or QURANIC for: ${item.title}",
-                item.authenticity in listOf(Authenticity.SAHIH.name, Authenticity.HASAN.name, Authenticity.QURANIC.name)
+                "Authenticity must NEVER be DAIF (${item.authenticity}) for: ${item.title}",
+                item.authenticity in listOf(
+                    Authenticity.SAHIH.name,
+                    Authenticity.HASAN.name,
+                    Authenticity.QURANIC.name,
+                    Authenticity.MUTHAR.name,
+                    Authenticity.GENERAL.name
+                )
             )
 
-            // Quran verses must have Surah & Verse; Hadith must have HadithNumber or BookName or Narrator
-            if (item.sourceType == "QURAN") {
-                assertTrue("Quran items must specify Surah: ${item.title}", !item.quranSurah.isNullOrBlank())
-                assertTrue("Quran items must specify Verse: ${item.title}", !item.quranVerse.isNullOrBlank())
-            } else {
-                val hasCitation = !item.hadithNumber.isNullOrBlank() || !item.bookName.isNullOrBlank() || !item.narrator.isNullOrBlank()
-                assertTrue("Hadith item must specify citation (hadithNumber/book/narrator): ${item.title}", hasCitation)
+            // Strict provenance rules per SourceType
+            when (item.sourceType) {
+                SourceType.QURAN.name -> {
+                    assertEquals("QURAN item must have QURANIC authenticity: ${item.title}", Authenticity.QURANIC.name, item.authenticity)
+                    assertTrue("Quran items must specify Surah: ${item.title}", !item.quranSurah.isNullOrBlank())
+                    assertTrue("Quran items must specify Verse: ${item.title}", !item.quranVerse.isNullOrBlank())
+                }
+                SourceType.HADITH.name -> {
+                    assertTrue(
+                        "HADITH item must be SAHIH or HASAN: ${item.title}",
+                        item.authenticity in listOf(Authenticity.SAHIH.name, Authenticity.HASAN.name)
+                    )
+                    val hasCitation = !item.hadithNumber.isNullOrBlank() || !item.bookName.isNullOrBlank() || !item.narrator.isNullOrBlank()
+                    assertTrue("Hadith item must specify citation (hadithNumber/book/narrator): ${item.title}", hasCitation)
+                }
+                SourceType.ATHAR.name -> {
+                    assertEquals("ATHAR item must have MUTHAR authenticity: ${item.title}", Authenticity.MUTHAR.name, item.authenticity)
+                }
+                SourceType.GENERAL_DUA.name -> {
+                    assertEquals("GENERAL_DUA item must have GENERAL authenticity: ${item.title}", Authenticity.GENERAL.name, item.authenticity)
+                }
+                else -> error("Unexpected sourceType '${item.sourceType}' on item: ${item.title}")
             }
         }
+    }
+
+    @Test
+    fun `verify unique sequential ids zero duplicate texts and zero spam artifacts`() {
+        val items = PrepopulatedData.getInitialDhikrItems()
+
+        val expectedIds = (1L..items.size.toLong()).toList()
+        assertEquals("IDs must be strictly sequential 1..${items.size}", expectedIds, items.map { it.id })
+
+        val seenTitles = mutableSetOf<String>()
+        val seenPerCategoryTexts = mutableSetOf<Pair<String, String>>()
+        val legacyTexts = items.filter { it.id < 120L }.map { normalizeArabicForDedup(it.arabicText) }.toSet()
+        val seenBookTexts = mutableSetOf<String>()
+        val forbiddenTokens = listOf("أرسلها", "ارسلها", "انشرها", "لمرسلها", "كشكه", "mit3mr", ".....", "____")
+
+        for (item in items) {
+            val normTitle = normalizeArabicForDedup(item.title)
+            assertTrue("Duplicate normalized title detected: ${item.title}", seenTitles.add(normTitle))
+
+            val normText = normalizeArabicForDedup(item.arabicText)
+            assertTrue(
+                "Duplicate arabicText within category '${item.categoryId}' for id=${item.id} (${item.title})",
+                seenPerCategoryTexts.add(item.categoryId to normText)
+            )
+            if (item.id >= 120L) {
+                assertFalse(
+                    "Newly integrated book item id=${item.id} (${item.title}) duplicates legacy PrepopulatedData text",
+                    normText in legacyTexts
+                )
+                assertTrue(
+                    "Duplicate normalized arabicText among book items id=${item.id} (${item.title})",
+                    seenBookTexts.add(normText)
+                )
+            }
+
+            val fullContent = stripTashkeel("${item.title} ${item.arabicText} ${item.benefit.orEmpty()} ${item.sourceName}")
+            for (token in forbiddenTokens) {
+                assertFalse(
+                    "Forbidden chain-letter/placeholder token '$token' found in item: ${item.title}",
+                    fullContent.contains(token, ignoreCase = true)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `verify curated dua book categories exist and hold expected entries`() {
+        val items = PrepopulatedData.getInitialDhikrItems()
+        val requiredCategories = listOf(
+            "jawami_duas", "praise_salawat", "guidance_heart",
+            "knowledge_goodness", "arafah", "laylat_alqadr",
+            "deceased", "salaf_munajat"
+        )
+        for (cat in requiredCategories) {
+            assertTrue("Expected category '$cat' to contain curated items", items.any { it.categoryId == cat })
+        }
+        assertTrue(items.any { it.categoryId == "laylat_alqadr" && stripTashkeel(it.arabicText).contains("تحب العفو") })
+        assertTrue(items.any { it.categoryId == "deceased" && stripTashkeel(it.arabicText).contains("واغسله بالماء والثلج") })
+        assertTrue(items.any { it.categoryId == "arafah" && stripTashkeel(it.arabicText).contains("لا إله إلا الله وحده لا شريك له") })
     }
 
     @Test

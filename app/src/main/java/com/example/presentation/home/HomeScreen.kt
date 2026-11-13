@@ -983,6 +983,14 @@ fun getCategoryEmoji(id: String): String {
         "istikhara" -> "🧭"
         "hajj" -> "🕋"
         "friday" -> "🕌"
+        "jawami_duas" -> "💎"
+        "praise_salawat" -> "🌸"
+        "guidance_heart" -> "💡"
+        "knowledge_goodness" -> "🎓"
+        "arafah" -> "⛰️"
+        "laylat_alqadr" -> "🌌"
+        "deceased" -> "🤍"
+        "salaf_munajat" -> "🪔"
         else -> "🌿"
     }
 }

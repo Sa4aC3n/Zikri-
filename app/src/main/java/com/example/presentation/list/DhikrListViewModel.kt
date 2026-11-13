@@ -19,7 +19,7 @@ data class DhikrListUiState(
     val categoryTitle: String,
     val items: List<DhikrItem> = emptyList(),
     val filteredItems: List<DhikrItem> = emptyList(),
-    val selectedFilter: String = "ALL", // "ALL", "SAHIH", "QURAN", "FAVORITES"
+    val selectedFilter: String = "ALL", // "ALL", "SAHIH", "QURAN", "GENERAL", "FAVORITES"
     val isLoading: Boolean = true
 )
 
@@ -69,6 +69,7 @@ class DhikrListViewModel(
         return when (filter) {
             "SAHIH" -> list.filter { it.authenticity == Authenticity.SAHIH }
             "QURAN" -> list.filter { it.authenticity == Authenticity.QURANIC || it.sourceType.name == "QURAN" }
+            "GENERAL" -> list.filter { it.authenticity == Authenticity.MUTHAR || it.authenticity == Authenticity.GENERAL }
             "FAVORITES" -> list.filter { it.isFavorite }
             else -> list
         }
