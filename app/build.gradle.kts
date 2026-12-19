@@ -1,3 +1,7 @@
+import java.io.FileInputStream
+import java.util.Properties
+import org.gradle.api.GradleException
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -5,6 +9,33 @@ plugins {
   alias(libs.plugins.roborazzi)
   alias(libs.plugins.secrets)
 }
+
+val keystoreProps = Properties().apply {
+  val propsFile = listOf(
+    rootProject.file("keystore.properties"),
+    rootProject.file("key.properties")
+  ).firstOrNull { it.exists() }
+  if (propsFile != null) {
+    FileInputStream(propsFile).use { load(it) }
+  }
+}
+
+fun resolveSigningValue(propKey: String, envKey: String): String? {
+  return keystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+    ?: providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+    ?: providers.gradleProperty(envKey).orNull?.takeIf { it.isNotBlank() }
+}
+
+val releaseKeystorePath = resolveSigningValue("storeFile", "KEYSTORE_PATH")
+  ?: "${rootDir}/my-upload-key.jks"
+val releaseStoreFile = rootProject.file(releaseKeystorePath)
+val releaseStorePassword = resolveSigningValue("storePassword", "STORE_PASSWORD")
+val releaseKeyAlias = resolveSigningValue("keyAlias", "KEY_ALIAS") ?: "upload"
+val releaseKeyPassword = resolveSigningValue("keyPassword", "KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile.exists() &&
+  !releaseStorePassword.isNullOrBlank() &&
+  !releaseKeyPassword.isNullOrBlank()
+val expectedReleaseStorePath = releaseStoreFile.absolutePath
 
 android {
   namespace = "com.example"
@@ -14,19 +45,18 @@ android {
     applicationId = "com.zikri.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 6
+    versionName = "2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+      storeFile = releaseStoreFile
+      storePassword = releaseStorePassword
+      keyAlias = releaseKeyAlias
+      keyPassword = releaseKeyPassword
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
@@ -50,6 +80,7 @@ android {
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
   }
   compileOptions {
+    isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
   }
@@ -64,6 +95,10 @@ android {
   }
 }
 
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
@@ -74,6 +109,8 @@ secrets {
 
 // Offline-first local dependencies
 dependencies {
+  coreLibraryDesugaring(libs.desugar.jdk.libs)
+  implementation(libs.adhan)
   implementation(platform(libs.androidx.compose.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
@@ -116,6 +153,7 @@ dependencies {
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
+  testImplementation(libs.androidx.room.testing)
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
@@ -131,4 +169,19 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+}
+
+tasks.matching { it.name == "signReleaseBundle" }.configureEach {
+  val signingReady = hasReleaseSigning
+  val storePath = expectedReleaseStorePath
+  doFirst {
+    if (!signingReady) {
+      throw GradleException(
+        "All uploaded bundles must be signed! Missing release keystore or passwords " +
+          "(expected keystore: $storePath). Configure local git-ignored keystore.properties " +
+          "(storeFile, storePassword, keyAlias, keyPassword) or env vars KEYSTORE_PATH, " +
+          "STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, or build via Android Studio -> Generate Signed App Bundle."
+      )
+    }
+  }
 }

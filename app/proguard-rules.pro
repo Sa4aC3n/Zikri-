@@ -27,3 +27,12 @@
     @com.squareup.moshi.Json <fields>;
 }
 -keep @com.squareup.moshi.JsonClass class * { *; }
+
+# Keep Batoul Apps Adhan prayer calculation library classes
+-keep class com.batoulapps.adhan.** { *; }
+
+# Keep Tracker & Prayer BroadcastReceivers referenced by AndroidManifest
+-keep class com.example.tracker.reminders.TrackerReminderReceiver { *; }
+-keep class com.example.tracker.reminders.TrackerReminderBootReceiver { *; }
+-keep class com.example.prayer.notifications.PrayerAlarmReceiver { *; }
+-keep class com.example.prayer.notifications.PrayerAlarmBootReceiver { *; }

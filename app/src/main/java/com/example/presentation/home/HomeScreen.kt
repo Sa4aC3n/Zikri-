@@ -28,9 +28,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -68,8 +71,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.model.DhikrCategory
 import com.example.domain.model.DhikrItem
+import com.example.prayer.domain.ArabicPrayerFormatter
+import com.example.prayer.presentation.PrayerTimesUiState
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.DhikrCard
+import com.example.tracker.presentation.DailyTrackerUiState
 import com.example.ui.theme.AccentCoral
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.IslamicArabesqueWatermark
@@ -132,6 +138,10 @@ fun HomeScreen(
     onDhikrClick: (Long) -> Unit,
     onOpenAiClick: () -> Unit,
     onOpenSebhaClick: () -> Unit = {},
+    prayerUiState: PrayerTimesUiState? = null,
+    onOpenPrayerClick: () -> Unit = {},
+    trackerUiState: DailyTrackerUiState? = null,
+    onOpenTrackerClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -217,6 +227,24 @@ fun HomeScreen(
                     }
                 }
             } else {
+                // 2.5. Prayer & Fasting Hub Summary Card (Option A integration)
+                item {
+                    PrayerTimesHomeCard(
+                        prayerUiState = prayerUiState,
+                        onClick = onOpenPrayerClick,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+
+                // 2.6. Daily Worship Tracker Summary Card
+                item {
+                    DailyWorshipTrackerHomeCard(
+                        trackerUiState = trackerUiState,
+                        onClick = onOpenTrackerClick,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+
                 // 3. Futuristic Feature 1: Smart Time-Contextual Wird Engine
                 item {
                     TimeContextualWirdCard(
@@ -992,5 +1020,243 @@ fun getCategoryEmoji(id: String): String {
         "deceased" -> "🤍"
         "salaf_munajat" -> "🪔"
         else -> "🌿"
+    }
+}
+
+@Composable
+fun PrayerTimesHomeCard(
+    prayerUiState: PrayerTimesUiState?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+    val settings = prayerUiState?.settings
+    val schedule = prayerUiState?.schedule
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(22.dp)
+            )
+            .testTag("home_prayer_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.05f),
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
+            IslamicArabesqueWatermark(
+                modifier = Modifier
+                    .size(88.dp)
+                    .align(Alignment.CenterEnd),
+                color = glowColor,
+                alpha = 0.07f
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "الصلاة والصيام",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "الصلاة والصيام 🕌",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (settings != null && settings.isCitySelected && schedule != null) {
+                            val next = schedule.nextPrayerStatus
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = "${settings.cityNameAr} • القادم: ${next.nextPrayer.titleAr} (${ArabicPrayerFormatter.formatTime12HourAr(next.nextPrayerTime)})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "اختر محافظتك في مصر لعرض مواقيت الصلاة دون إنترنت",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                ) {
+                    Text(
+                        text = if (settings?.isCitySelected == true && schedule != null) {
+                            prayerUiState.countdownText
+                        } else {
+                            "إعداد ←"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DailyWorshipTrackerHomeCard(
+    trackerUiState: DailyTrackerUiState?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+    val stats = trackerUiState?.dailyStats
+    val percent = stats?.completionPercent?.toInt() ?: 0
+    val completed = stats?.completedCount ?: 0
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(22.dp)
+            )
+            .testTag("home_tracker_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.13f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "محاسبتي اليومية",
+                                tint = MaterialTheme.colorScheme.onSecondary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "محاسبتي اليومية 📝",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (completed > 0) {
+                                "تم تسجيل $completed عملًا صالحًا اليوم • حفظ تلقائي محلي"
+                            } else {
+                                "تابع صلاتك وأذكارك وورد القرآن وأعمالك الصالحة يوميًا"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
+                ) {
+                    Text(
+                        text = if (completed > 0) "$percent%" else "سجّل ←",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
     }
 }
