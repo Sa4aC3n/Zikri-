@@ -61,7 +61,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -75,11 +77,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.notifications.DhikrNotificationSoundCatalog
+import com.example.core.notifications.DhikrNotificationTone
+import com.example.fasting.notifications.FastingReminderScheduler
 import com.example.prayer.domain.PrayerContentPreference
 import com.example.prayer.domain.PrayerNotificationConfig
 import com.example.prayer.domain.PrayerSoundMode
 import com.example.prayer.domain.PrayerType
 import com.example.prayer.domain.VerifiedPrayerContentCatalog
+import com.example.prayer.notifications.PrayerNotificationScheduler
+import com.example.tracker.reminders.TrackerReminderScheduler
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
 
@@ -97,6 +104,13 @@ fun PrayerNotificationsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val expandedPrayers = remember { mutableStateMapOf(PrayerType.FAJR to true) }
+    var selectedDhikrTone by remember {
+        mutableStateOf(DhikrNotificationSoundCatalog.getSelectedTone(context))
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { DhikrNotificationSoundCatalog.stopPreview() }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -190,6 +204,92 @@ fun PrayerNotificationsScreen(
                     )
                 }
 
+                // 1.5. Bundled Dhikr Audio Tone Selector
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("prayer_dhikr_tone_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "نغمة إشعار الذكر الصوتي المدمجة",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            DhikrNotificationTone.entries.forEach { tone ->
+                                val isSelected = selectedDhikrTone == tone
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedDhikrTone = tone
+                                            DhikrNotificationSoundCatalog.setSelectedTone(context, tone)
+                                            PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
+                                            FastingReminderScheduler(context).ensureNotificationChannel(tone)
+                                            TrackerReminderScheduler(context).ensureNotificationChannel(tone)
+                                        }
+                                        .testTag("prayer_tone_option_${tone.id}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = tone.titleAr,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = tone.subtitleAr,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { DhikrNotificationSoundCatalog.playPreview(context, tone) },
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                contentDescription = "معاينة النغمة",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // 2. Test Prayer Notification CTA
                 item {
                     OutlinedButton(
@@ -244,7 +344,9 @@ fun PrayerNotificationsScreen(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("prayer_notifications_reliability_card")
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -267,7 +369,7 @@ fun PrayerNotificationsScreen(
                     }
                 }
 
-                item { Spacer(modifier = Modifier.height(24.dp)) }
+                item { Spacer(modifier = Modifier.height(72.dp)) }
             }
         }
     }

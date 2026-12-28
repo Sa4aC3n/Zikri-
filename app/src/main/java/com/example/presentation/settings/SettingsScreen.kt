@@ -24,17 +24,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
@@ -49,7 +48,10 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +59,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -67,6 +70,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,13 +87,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.R
+import com.example.core.notifications.DhikrNotificationSoundCatalog
+import com.example.core.notifications.DhikrNotificationTone
+import com.example.fasting.notifications.FastingReminderScheduler
+import com.example.prayer.notifications.PrayerNotificationScheduler
+import com.example.tracker.reminders.TrackerReminderScheduler
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.EmeraldPrimaryLight
 import com.example.ui.theme.GoldPrimaryLight
@@ -110,11 +121,11 @@ data class PaletteOption(
 )
 
 val spiritualPalettes = listOf(
-    PaletteOption("EMERALD", "الزمرد النبوي", "أخضر نبوي وهدوء نعناعي", EmeraldPrimaryLight, Color(0xFF10B981)),
-    PaletteOption("GOLD", "الذهب الكسائي", "عنبري ملكي بنور الكعبة", GoldPrimaryLight, Color(0xFFF59E0B)),
-    PaletteOption("SAPPHIRE", "الياقوت الإيماني", "سماوي عميق وسكينة زرقاء", SapphirePrimaryLight, Color(0xFF3B82F6)),
-    PaletteOption("ROSE", "الورد السكيني", "عنابي مخملي وراحة نفسية", RosePrimaryLight, Color(0xFFF43F5E)),
-    PaletteOption("TURQUOISE", "الفيروز الأندلسي", "تركواز مشرق وطراز قصر الحمراء", TurquoisePrimaryLight, Color(0xFF06B6D4))
+    PaletteOption("EMERALD", "الزمرد", "أخضر نبوي وهدوء نعناعي", EmeraldPrimaryLight, Color(0xFF10B981)),
+    PaletteOption("GOLD", "الذهب", "عنبري ملكي بنور الكعبة", GoldPrimaryLight, Color(0xFFF59E0B)),
+    PaletteOption("SAPPHIRE", "الياقوت", "سماوي عميق وسكينة زرقاء", SapphirePrimaryLight, Color(0xFF3B82F6)),
+    PaletteOption("ROSE", "الورد", "عنابي مخملي وراحة نفسية", RosePrimaryLight, Color(0xFFF43F5E)),
+    PaletteOption("TURQUOISE", "الفيروز", "تركواز مشرق وطراز قصر الحمراء", TurquoisePrimaryLight, Color(0xFF06B6D4))
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,12 +146,19 @@ fun SettingsScreen(
     val isGlowingEnabled by viewModel.isGlowingEnabled.collectAsStateWithLifecycle()
     val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
     val isVibrationEnabled by viewModel.isVibrationEnabled.collectAsStateWithLifecycle()
+    val selectedToneId by viewModel.notificationTone.collectAsStateWithLifecycle()
+    val selectedTone = remember(selectedToneId) { DhikrNotificationTone.fromId(selectedToneId) }
 
     val currentGlowColor = LocalGlowColor.current
     val context = LocalContext.current
 
+    DisposableEffect(Unit) {
+        onDispose { DhikrNotificationSoundCatalog.stopPreview() }
+    }
+
     // Dialog states for user requested popups
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
 
@@ -166,14 +184,15 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(MaterialTheme.colorScheme.background)
+                    .testTag("settings_list"),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                // 1. Spiritual Themes & Glowing Aura
+                // 1. Spiritual Themes & Glowing Aura (Compact, easy-to-pick layout)
                 item {
                     SettingsSectionTitle(title = "المظهر والألوان الروحانية 🎨")
                     Card(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier
@@ -184,55 +203,58 @@ fun SettingsScreen(
                                 baseOutline = MaterialTheme.colorScheme.outline
                             )
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Palette,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = "أطياف النور (سمات الألوان)",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "اختر السمة اللونية المحببة لعينك وقلبك",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    text = "سمات الألوان",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
-                            // Palette Selector Row
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                contentPadding = PaddingValues(vertical = 4.dp)
+                            // Compact 5-in-one-row palette selector (no wide scrolling)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_palette_row"),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(spiritualPalettes, key = { it.id }) { palette ->
+                                spiritualPalettes.forEach { palette ->
                                     val isSelected = themePalette.equals(palette.id, ignoreCase = true)
                                     Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                        },
                                         border = BorderStroke(
-                                            width = if (isSelected) 2.dp else 1.dp,
-                                            color = if (isSelected) palette.primaryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                                            width = if (isSelected) 1.8.dp else 1.dp,
+                                            color = if (isSelected) palette.primaryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                                         ),
                                         modifier = Modifier
-                                            .width(130.dp)
+                                            .weight(1f)
                                             .clickable { viewModel.setThemePalette(palette.id) }
+                                            .testTag("settings_palette_${palette.id}")
                                     ) {
                                         Column(
-                                            modifier = Modifier.padding(12.dp),
+                                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(36.dp)
+                                                    .size(26.dp)
                                                     .clip(CircleShape)
                                                     .background(palette.primaryColor),
                                                 contentAlignment = Alignment.Center
@@ -242,28 +264,31 @@ fun SettingsScreen(
                                                         imageVector = Icons.Default.Check,
                                                         contentDescription = null,
                                                         tint = Color.White,
-                                                        modifier = Modifier.size(20.dp)
+                                                        modifier = Modifier.size(15.dp)
                                                     )
                                                 }
                                             }
-                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = palette.title,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontSize = 10.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                             )
                                         }
                                     }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(18.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                            Spacer(modifier = Modifier.height(8.dp))
 
-                            // Glowing Aura Mode Switch
+                            // Glowing Aura Mode Switch (compact)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -277,18 +302,18 @@ fun SettingsScreen(
                                         imageVector = Icons.Default.AutoAwesome,
                                         contentDescription = null,
                                         tint = currentGlowColor,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Column {
                                         Text(
-                                            text = "تأثير التوهج الروحاني (Glowing Aura) ✨",
+                                            text = "التوهج الروحاني ✨",
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                         Text(
-                                            text = "هالات نورانية متوهجة وناعمة حول البطاقات والعداد",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = "هالات نورانية ناعمة حول البطاقات",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -299,41 +324,58 @@ fun SettingsScreen(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                            // Day / Night Theme Mode Options
+                            // Day / Night Theme Mode: 3 small compact squares side-by-side
                             Text(
                                 text = "نمط الإضاءة",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
-                            ThemeOptionRow(
-                                title = "تلقائي (حسب إعدادات النظام)",
-                                selected = themeMode == "SYSTEM",
-                                onClick = { viewModel.setThemeMode("SYSTEM") }
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-                            ThemeOptionRow(
-                                title = "الوضع الفاتح (نهاري مريح)",
-                                selected = themeMode == "LIGHT",
-                                onClick = { viewModel.setThemeMode("LIGHT") }
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-                            ThemeOptionRow(
-                                title = "الوضع الداكن (ليلي هادئ)",
-                                selected = themeMode == "DARK",
-                                onClick = { viewModel.setThemeMode("DARK") }
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_theme_mode_row"),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ThemeModeTile(
+                                    title = "تلقائي",
+                                    icon = Icons.Default.BrightnessAuto,
+                                    selected = themeMode == "SYSTEM",
+                                    onClick = { viewModel.setThemeMode("SYSTEM") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("settings_theme_mode_SYSTEM")
+                                )
+                                ThemeModeTile(
+                                    title = "فاتح",
+                                    icon = Icons.Default.WbSunny,
+                                    selected = themeMode == "LIGHT",
+                                    onClick = { viewModel.setThemeMode("LIGHT") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("settings_theme_mode_LIGHT")
+                                )
+                                ThemeModeTile(
+                                    title = "داكن",
+                                    icon = Icons.Default.NightsStay,
+                                    selected = themeMode == "DARK",
+                                    onClick = { viewModel.setThemeMode("DARK") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("settings_theme_mode_DARK")
+                                )
+                            }
                         }
                     }
                 }
 
-                item { Spacer(modifier = Modifier.height(18.dp)) }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
 
                 // 2. Reading & Text Settings
                 item {
@@ -466,6 +508,92 @@ fun SettingsScreen(
                                     checked = isVibrationEnabled,
                                     onCheckedChange = viewModel::setVibrationEnabled
                                 )
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            // Bundled Compressed Dhikr Notification Tone Selector
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "نغمة الإشعارات بالذكر الصوتي 🔊",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "اختر الذكر المسموع عند إشعارات الصلاة والصيام ومحاسبتي",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            DhikrNotificationTone.entries.forEachIndexed { idx, tone ->
+                                val isSelected = selectedTone == tone
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            viewModel.setNotificationTone(tone)
+                                            PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
+                                            FastingReminderScheduler(context).ensureNotificationChannel(tone)
+                                            TrackerReminderScheduler(context).ensureNotificationChannel(tone)
+                                        }
+                                        .padding(vertical = 6.dp)
+                                        .testTag("settings_tone_${tone.id}"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        RadioButton(
+                                            selected = isSelected,
+                                            onClick = {
+                                                viewModel.setNotificationTone(tone)
+                                                PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
+                                                FastingReminderScheduler(context).ensureNotificationChannel(tone)
+                                                TrackerReminderScheduler(context).ensureNotificationChannel(tone)
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Column {
+                                            Text(
+                                                text = tone.titleAr,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                            Text(
+                                                text = tone.subtitleAr,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = { DhikrNotificationSoundCatalog.playPreview(context, tone) },
+                                        modifier = Modifier.testTag("settings_tone_play_${tone.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = "استماع للنغمة",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                if (idx < DhikrNotificationTone.entries.lastIndex) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                                }
                             }
                         }
                     }
@@ -781,14 +909,14 @@ fun SettingsScreen(
                             }
                         }
 
-                        // Card 2: تحديث التطبيق (Update App from Google Play)
+                        // Card 2: تحديث التطبيق (Shows Version Popup Dialog with Play Store option)
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { openGooglePlay(context) }
+                                .clickable { showUpdateDialog = true }
                                 .spiritualGlowBorder(
                                     isGlowing = isGlowingEnabled,
                                     glowColor = currentGlowColor,
@@ -1128,7 +1256,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "الإصدار 2.0 • رفيقك للأذكار النبوية الموثقة\nمحلي 100% دون إنترنت أو سحابة أو تسجيل دخول 🔒",
+                            text = "الإصدار ${BuildConfig.VERSION_NAME} (بناء ${BuildConfig.VERSION_CODE}) • رفيقك للأذكار النبوية الموثقة\nمحلي 100% دون إنترنت أو سحابة أو تسجيل دخول 🔒",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -1183,7 +1311,7 @@ fun SettingsScreen(
                 FeatureBulletItem(
                     emoji = "📖",
                     title = "موسوعة أذكار وأدعية موثقة ومصنفة",
-                    desc = "أكثر من 195 ذكرًا ودعاءً في 33 تصنيفًا منتقاة بدقة من صحيح البخاري ومسلم والسنن و17 كتاب دعاء معتمد، مع خلو تام من الأحاديث الضعيفة أو الموضوعة."
+                    desc = "أكثر من 290 ذكرًا ودعاءً موثقًا في 33 تصنيفًا منتقاة بدقة من القرآن الكريم وصحيح البخاري ومسلم والسنن، إضافةً إلى مكتبة إسلامية موثقة ومواقيت الصلاة والصيام ومحاسبتي اليومية."
                 )
 
                 FeatureBulletItem(
@@ -1291,7 +1419,7 @@ fun SettingsScreen(
                 PrivacyPointItem(
                     emoji = "👤",
                     title = "انعدام جمع البيانات الشخصية (Zero Data Collection)",
-                    text = "لا نطلب ولا نجمع ولا نملك أي وسيلة لمعرفة اسمك، أو بريدك الإلكتروني، أو رقم هاتفك، أو موقعك الجغرافي، أو معرف جهازك."
+                    text = "لا نطلب ولا نجمع ولا نرسل اسمك أو بريدك الإلكتروني أو رقم هاتفك أو معرف جهازك. وفي حال اختيارك «تحديد مدينتي تلقائيًا» لمواقيت الصلاة، يُستخدم الموقع التقريبي محليًا على جهازك فقط لاختيار أقرب مدينة ولا يغادر جهازك أبدًا."
                 )
 
                 PrivacyPointItem(
@@ -1311,6 +1439,109 @@ fun SettingsScreen(
                     title = "النسخ الاحتياطي السحابي معطل (Cloud Backup Disabled)",
                     text = "تم تعطيل خاصية Android Cloud Backup لضمان عدم رفع إحصائياتك وأذكارك إلى خوادم النسخ الاحتياطي السحابية العامة."
                 )
+            }
+        }
+
+        // ==========================================
+        // 4. Popup Dialog: تحديث التطبيق ورقم الإصدار
+        // ==========================================
+        if (showUpdateDialog) {
+            Dialog(
+                onDismissRequest = { showUpdateDialog = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .spiritualGlowBorder(
+                            isGlowing = isGlowingEnabled,
+                            glowColor = currentGlowColor,
+                            baseOutline = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .testTag("settings_update_dialog")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Verified,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "لديك الآن آخر نسخة من التطبيق",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                        ) {
+                            Text(
+                                text = "رقم الإصدار: ${BuildConfig.VERSION_NAME} (بناء ${BuildConfig.VERSION_CODE})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .testTag("settings_update_version_text")
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "يعمل التطبيق محليًا بالكامل دون إنترنت؛ يمكنك التحقق من توفر إصدارات أحدث عبر متجر Google Play في أي وقت.",
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 19.sp
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    showUpdateDialog = false
+                                    openGooglePlay(context)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("settings_update_open_play_button")
+                            ) {
+                                Text("متجر جوجل", fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { showUpdateDialog = false },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("settings_update_close_button")
+                            ) {
+                                Text("حسناً", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1549,29 +1780,48 @@ fun SettingsSectionTitle(title: String) {
 }
 
 @Composable
-fun ThemeOptionRow(
+fun ThemeModeTile(
     title: String,
+    icon: ImageVector,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        },
+        border = BorderStroke(
+            width = if (selected) 1.8.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+        ),
+        modifier = modifier.clickable { onClick() }
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-        )
-        RadioButton(
-            selected = selected,
-            onClick = onClick
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+        }
     }
 }
 

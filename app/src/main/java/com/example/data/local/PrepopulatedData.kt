@@ -2354,6 +2354,7 @@ object PrepopulatedData {
         )
 
         idCounter = AdditionalDuaBooksData.appendBookCollections(startId = idCounter, list = list)
+        idCounter = UserCuratedDuasData.appendUserCuratedCollection(startId = idCounter, list = list)
 
         return list
     }

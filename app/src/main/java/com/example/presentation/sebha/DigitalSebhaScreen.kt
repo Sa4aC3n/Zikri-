@@ -86,6 +86,7 @@ import com.example.core.util.FeedbackHelper
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
+import com.example.ui.theme.LocalIsLowRamDevice
 import com.example.ui.theme.spiritualGlowBorder
 import kotlinx.coroutines.launch
 import kotlin.math.cos
@@ -102,22 +103,28 @@ fun DigitalSebhaScreen(
     val isVibrationEnabled by viewModel.isVibrationEnabled.collectAsStateWithLifecycle()
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val isLowRamDevice = LocalIsLowRamDevice.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showResetDialog by remember { mutableStateOf(false) }
 
-    // Pulsing aura animation when glowing enabled
-    val infiniteTransition = rememberInfiniteTransition(label = "sebha_glow")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.75f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_alpha"
-    )
+    // Pulsing aura animation when glowing enabled (disabled on low-RAM devices to save CPU/battery)
+    val pulseAlpha = if (isGlowing && !isLowRamDevice) {
+        val infiniteTransition = rememberInfiniteTransition(label = "sebha_glow")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 0.75f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse_alpha"
+        )
+        animated
+    } else {
+        0.45f
+    }
 
     // Button tap scale effect
     val scaleAnim = remember { Animatable(1f) }

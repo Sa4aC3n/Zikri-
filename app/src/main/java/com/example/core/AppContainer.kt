@@ -2,7 +2,6 @@ package com.example.core
 
 import android.content.Context
 import com.example.data.local.AppDatabase
-import com.example.data.repository.AiAssistantRepository
 import com.example.data.repository.DhikrRepository
 import com.example.data.repository.PreferencesRepository
 import com.example.fasting.data.FastingRepository
@@ -33,10 +32,6 @@ class AppContainer(context: Context) {
 
     val preferencesRepository: PreferencesRepository by lazy {
         PreferencesRepository(context)
-    }
-
-    val aiAssistantRepository: AiAssistantRepository by lazy {
-        AiAssistantRepository(dhikrRepository)
     }
 
     val prayerTimesCalculator: PrayerTimesCalculator by lazy {

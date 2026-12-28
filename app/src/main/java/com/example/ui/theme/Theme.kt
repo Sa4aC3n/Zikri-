@@ -35,6 +35,7 @@ import kotlin.math.sin
 val LocalGlowingEnabled = compositionLocalOf { true }
 val LocalGlowColor = compositionLocalOf { EmeraldGlowLight }
 val LocalPaletteName = compositionLocalOf { "EMERALD" }
+val LocalIsLowRamDevice = compositionLocalOf { false }
 
 fun getPaletteColorSchemes(palette: String, darkTheme: Boolean): Pair<ColorScheme, Color> {
     return when (palette.uppercase()) {
@@ -271,6 +272,7 @@ fun ZikriTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     palette: String = "EMERALD",
     isGlowing: Boolean = true,
+    isLowRamDevice: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val (colorScheme, glowColor) = getPaletteColorSchemes(palette, darkTheme)
@@ -278,7 +280,8 @@ fun ZikriTheme(
     CompositionLocalProvider(
         LocalGlowingEnabled provides isGlowing,
         LocalGlowColor provides glowColor,
-        LocalPaletteName provides palette
+        LocalPaletteName provides palette,
+        LocalIsLowRamDevice provides isLowRamDevice
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

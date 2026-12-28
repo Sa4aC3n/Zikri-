@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.util.FeedbackHelper
 import com.example.core.util.ShareHelper
 import com.example.domain.model.Authenticity
 import com.example.domain.model.DhikrItem
@@ -201,17 +202,35 @@ fun DhikrCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left side: Repeat counter pill
+                // Left side: Interactive Repeat counter pill
+                val targetRepeat = item.repeatCount.coerceAtLeast(1)
+                val isCompleted = item.completedTodayCount >= targetRepeat
                 Surface(
-                    color = if (item.completedTodayCount >= item.repeatCount && item.repeatCount > 0)
-                        BadgeSahihBg else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(20.dp)
+                    color = if (isCompleted)
+                        BadgeSahihBg else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .then(
+                            if (onIncrementCounter != null) {
+                                Modifier.clickable {
+                                    FeedbackHelper.triggerVibration(
+                                        context,
+                                        isStrong = (item.completedTodayCount + 1 >= targetRepeat)
+                                    )
+                                    onIncrementCounter()
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .testTag("dhikr_card_counter_${item.id}")
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        if (item.completedTodayCount >= item.repeatCount && item.repeatCount > 0) {
+                        if (isCompleted) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "تم إكماله",
@@ -220,14 +239,19 @@ fun DhikrCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "مكتمل (${item.completedTodayCount}/${item.repeatCount})",
+                                text = "مكتمل (${item.completedTodayCount}/$targetRepeat)",
                                 color = BadgeSahihGreen,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         } else {
+                            val counterText = if (item.completedTodayCount > 0) {
+                                "العدّاد: ${item.completedTodayCount} / $targetRepeat"
+                            } else {
+                                "التكرار: $targetRepeat (0/$targetRepeat)"
+                            }
                             Text(
-                                text = "التكرار: ${item.repeatCount} مرات",
+                                text = counterText,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold

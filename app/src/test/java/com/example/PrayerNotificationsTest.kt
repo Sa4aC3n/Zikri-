@@ -365,9 +365,9 @@ class PrayerNotificationsTest {
             vm.uiState.value.configs.first { it.prayerType == PrayerType.FAJR }.preReminderMinutes == 15
         }
 
-        // 2. Scroll to Isha card and disable Isha independently -> other prayers stay enabled!
+        // 2. Scroll to bottom reliability card so Isha sits cleanly above any active Snackbar, then disable Isha
         composeRule.onNodeWithTag("prayer_notifications_list")
-            .performScrollToNode(hasTestTag("prayer_notif_card_ISHA"))
+            .performScrollToNode(hasTestTag("prayer_notifications_reliability_card"))
         composeRule.onNodeWithTag("prayer_notif_switch_ISHA").performClick()
 
         awaitCondition {

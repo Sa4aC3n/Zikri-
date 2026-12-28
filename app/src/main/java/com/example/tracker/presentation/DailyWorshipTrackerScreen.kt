@@ -96,6 +96,7 @@ fun DailyWorshipTrackerScreen(
     onBackClick: () -> Unit,
     onOpenStatsClick: () -> Unit = {},
     onOpenManageClick: () -> Unit = {},
+    showBackButton: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,14 +138,16 @@ fun DailyWorshipTrackerScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(
-                            onClick = onBackClick,
-                            modifier = Modifier.testTag("tracker_back_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "رجوع"
-                            )
+                        if (showBackButton) {
+                            IconButton(
+                                onClick = onBackClick,
+                                modifier = Modifier.testTag("tracker_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "رجوع"
+                                )
+                            }
                         }
                     },
                     actions = {

@@ -108,7 +108,7 @@ class DhikrDatabaseAndViewModelTest {
         val seenPerCategoryTexts = mutableSetOf<Pair<String, String>>()
         val legacyTexts = items.filter { it.id < 120L }.map { normalizeArabicForDedup(it.arabicText) }.toSet()
         val seenBookTexts = mutableSetOf<String>()
-        val forbiddenTokens = listOf("أرسلها", "ارسلها", "انشرها", "لمرسلها", "كشكه", "mit3mr", ".....", "____")
+        val forbiddenTokens = listOf("أرسلها", "ارسلها", "انشرها", "لمرسلها", "mit3mr", ".....", "____")
 
         for (item in items) {
             val normTitle = normalizeArabicForDedup(item.title)

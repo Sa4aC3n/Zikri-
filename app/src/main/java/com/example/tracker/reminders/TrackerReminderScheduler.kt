@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.core.notifications.DhikrNotificationSoundCatalog
+import com.example.core.notifications.DhikrNotificationTone
 import com.example.tracker.domain.TrackerCalendarHelper
 import com.example.tracker.domain.TrackerSettings
 import java.time.LocalDate
@@ -36,19 +38,27 @@ class TrackerReminderScheduler(
         appContext.getSharedPreferences(DEDUP_PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    fun ensureNotificationChannel() {
+    fun ensureNotificationChannel(
+        tone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
+            runCatching { manager.deleteNotificationChannel(CHANNEL_ID) }
+            val channelId = channelIdFor(tone)
+            val existing = manager.getNotificationChannel(channelId)
             if (existing == null) {
                 val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    "تذكيرات محاسبتي اليومية",
+                    channelId,
+                    "تذكيرات محاسبتي اليومية • ${tone.titleAr}",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "تذكيرات اختيارية ولطيفة لمتابعة سجل محاسبتي اليومية، مستقلة عن مواقيت الصلاة."
+                    description = "تذكيرات اختيارية ولطيفة لمتابعة سجل محاسبتي اليومية بنغمة الذكر الصوتي."
                     enableVibration(true)
+                    setSound(
+                        DhikrNotificationSoundCatalog.soundUriFor(appContext, tone),
+                        DhikrNotificationSoundCatalog.notificationAudioAttributes()
+                    )
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -242,12 +252,14 @@ class TrackerReminderScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
+        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+        val notification = NotificationCompat.Builder(appContext, channelIdFor(activeTone))
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .build()
@@ -280,6 +292,9 @@ class TrackerReminderScheduler(
 
     companion object {
         const val CHANNEL_ID = "zikri_tracker_reminders_v1"
+
+        fun channelIdFor(tone: DhikrNotificationTone): String =
+            "zikri_tracker_reminders_v2_${tone.channelSuffix}"
         const val ACTION_FIRE_TRACKER_REMINDER = "com.zikri.app.action.FIRE_TRACKER_REMINDER"
         const val EXTRA_REMINDER_TYPE = "extra_tracker_reminder_type"
         const val EXTRA_NAVIGATE_ROUTE = "extra_zikri_navigate_route"

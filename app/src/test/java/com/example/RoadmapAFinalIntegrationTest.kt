@@ -280,9 +280,9 @@ class RoadmapAFinalIntegrationTest {
         assertNotNull("PrayerAlarmBootReceiver must be registered", prayerBootReceiver)
         assertTrue("PrayerAlarmBootReceiver must be exported for system broadcasts", prayerBootReceiver!!.exported)
 
-        // All 6 original bottom navigation tabs preserved in exact order
+        // All 6 bottom navigation tabs preserved in exact order (Daily Tracker replaced removed AI tab)
         assertEquals(
-            listOf("home", "quran", "ai", "favorites", "stats", "settings"),
+            listOf("home", "quran", "worship_tracker_tab", "favorites", "stats", "settings"),
             bottomNavItems.map { it.route }
         )
     }

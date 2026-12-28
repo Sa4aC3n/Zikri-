@@ -54,6 +54,12 @@ class FavoritesViewModel(
         }
     }
 
+    fun incrementCounter(item: DhikrItem) {
+        viewModelScope.launch {
+            dhikrRepository.incrementCounter(item.id, item.repeatCount.coerceAtLeast(1))
+        }
+    }
+
     class Factory(
         private val dhikrRepository: DhikrRepository,
         private val preferencesRepository: PreferencesRepository

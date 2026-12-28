@@ -31,6 +31,8 @@ class DhikrDetailViewModel(
     private val _uiState = MutableStateFlow(DhikrDetailUiState())
     val uiState: StateFlow<DhikrDetailUiState> = _uiState.asStateFlow()
 
+    private var hasInitializedIndex = false
+
     val fontScale = preferencesRepository.fontSizeScale
         .stateIn(
             scope = viewModelScope,
@@ -58,43 +60,84 @@ class DhikrDetailViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            if (categoryId != null && categoryId.isNotBlank()) {
-                dhikrRepository.getDhikrByCategory(categoryId).collect { list ->
-                    val startIndex = if (initialDhikrId != null) {
-                        list.indexOfFirst { it.id == initialDhikrId }.coerceAtLeast(0)
-                    } else 0
+            val resolvedCategoryId = when {
+                !categoryId.isNullOrBlank() -> categoryId
+                initialDhikrId != null -> dhikrRepository.getDhikrOnce(initialDhikrId)?.categoryId
+                else -> null
+            }
 
-                    _uiState.value = _uiState.value.copy(
-                        items = list,
-                        currentIndex = startIndex,
-                        isLoading = false
-                    )
+            if (!resolvedCategoryId.isNullOrBlank()) {
+                dhikrRepository.getDhikrByCategory(resolvedCategoryId).collect { list ->
+                    if (list.isNotEmpty()) {
+                        updateListPreservingIndex(list)
+                    } else if (initialDhikrId != null) {
+                        val fallback = dhikrRepository.getDhikrOnce(initialDhikrId)
+                        if (fallback != null) {
+                            updateListPreservingIndex(listOf(fallback))
+                        }
+                    } else {
+                        _uiState.value = _uiState.value.copy(items = emptyList(), isLoading = false)
+                    }
                 }
             } else if (initialDhikrId != null) {
                 dhikrRepository.getDhikrById(initialDhikrId).collect { item ->
                     if (item != null) {
-                        _uiState.value = _uiState.value.copy(
-                            items = listOf(item),
-                            currentIndex = 0,
-                            isLoading = false
-                        )
+                        updateListPreservingIndex(listOf(item))
+                    } else {
+                        _uiState.value = _uiState.value.copy(items = emptyList(), isLoading = false)
                     }
                 }
             } else {
                 dhikrRepository.getAllVerifiedDhikr().collect { list ->
-                    _uiState.value = _uiState.value.copy(
-                        items = list,
-                        currentIndex = 0,
-                        isLoading = false
-                    )
+                    updateListPreservingIndex(list)
                 }
             }
         }
     }
 
-    fun onIndexChanged(newIndex: Int) {
-        if (newIndex in _uiState.value.items.indices) {
+    private fun updateListPreservingIndex(list: List<DhikrItem>) {
+        if (list.isEmpty()) {
             _uiState.value = _uiState.value.copy(
+                items = emptyList(),
+                currentIndex = 0,
+                isLoading = false
+            )
+            return
+        }
+
+        val currentState = _uiState.value
+        val resolvedIndex = if (!hasInitializedIndex) {
+            hasInitializedIndex = true
+            if (initialDhikrId != null) {
+                list.indexOfFirst { it.id == initialDhikrId }.coerceAtLeast(0)
+            } else {
+                0
+            }
+        } else {
+            val activeItemId = currentState.items.getOrNull(currentState.currentIndex)?.id
+            val matchedIndex = if (activeItemId != null) {
+                list.indexOfFirst { it.id == activeItemId }
+            } else {
+                -1
+            }
+            if (matchedIndex >= 0) {
+                matchedIndex
+            } else {
+                currentState.currentIndex.coerceIn(0, list.lastIndex)
+            }
+        }
+
+        _uiState.value = currentState.copy(
+            items = list,
+            currentIndex = resolvedIndex,
+            isLoading = false
+        )
+    }
+
+    fun onIndexChanged(newIndex: Int) {
+        val currentState = _uiState.value
+        if (newIndex in currentState.items.indices && newIndex != currentState.currentIndex) {
+            _uiState.value = currentState.copy(
                 currentIndex = newIndex,
                 showCelebration = false
             )
@@ -102,40 +145,43 @@ class DhikrDetailViewModel(
     }
 
     fun incrementCounter() {
-        val currentItems = _uiState.value.items
-        val index = _uiState.value.currentIndex
-        if (index in currentItems.indices) {
-            val item = currentItems[index]
-            val newCompleted = item.completedTodayCount + 1
-            viewModelScope.launch {
-                dhikrRepository.incrementCounter(item.id, item.repeatCount)
-                if (newCompleted == item.repeatCount) {
-                    _uiState.value = _uiState.value.copy(showCelebration = true)
-                }
+        val currentItem = _uiState.value.items.getOrNull(_uiState.value.currentIndex) ?: return
+        incrementCounterFor(currentItem.id)
+    }
+
+    fun incrementCounterFor(dhikrId: Long) {
+        val item = _uiState.value.items.firstOrNull { it.id == dhikrId } ?: return
+        val targetRepeat = item.repeatCount.coerceAtLeast(1)
+        val newCompleted = item.completedTodayCount + 1
+        viewModelScope.launch {
+            dhikrRepository.incrementCounter(item.id, targetRepeat)
+            if (newCompleted == targetRepeat) {
+                _uiState.value = _uiState.value.copy(showCelebration = true)
             }
         }
     }
 
     fun resetCounter() {
-        val currentItems = _uiState.value.items
-        val index = _uiState.value.currentIndex
-        if (index in currentItems.indices) {
-            val item = currentItems[index]
-            viewModelScope.launch {
-                dhikrRepository.resetCounter(item.id)
-                _uiState.value = _uiState.value.copy(showCelebration = false)
-            }
+        val currentItem = _uiState.value.items.getOrNull(_uiState.value.currentIndex) ?: return
+        resetCounterFor(currentItem.id)
+    }
+
+    fun resetCounterFor(dhikrId: Long) {
+        viewModelScope.launch {
+            dhikrRepository.resetCounter(dhikrId)
+            _uiState.value = _uiState.value.copy(showCelebration = false)
         }
     }
 
     fun toggleFavorite() {
-        val currentItems = _uiState.value.items
-        val index = _uiState.value.currentIndex
-        if (index in currentItems.indices) {
-            val item = currentItems[index]
-            viewModelScope.launch {
-                dhikrRepository.toggleFavorite(item.id, !item.isFavorite)
-            }
+        val currentItem = _uiState.value.items.getOrNull(_uiState.value.currentIndex) ?: return
+        toggleFavoriteFor(currentItem.id)
+    }
+
+    fun toggleFavoriteFor(dhikrId: Long) {
+        val item = _uiState.value.items.firstOrNull { it.id == dhikrId } ?: return
+        viewModelScope.launch {
+            dhikrRepository.toggleFavorite(item.id, !item.isFavorite)
         }
     }
 

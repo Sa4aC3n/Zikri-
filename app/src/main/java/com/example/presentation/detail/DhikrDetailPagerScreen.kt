@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -131,9 +133,15 @@ fun DhikrDetailPagerScreen(
             pageCount = { uiState.items.size }
         )
 
-        LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.currentPage }.collect { page ->
-                viewModel.onIndexChanged(page)
+        LaunchedEffect(pagerState, isKhushuMode) {
+            if (!isKhushuMode) {
+                val desiredPage = uiState.currentIndex.coerceIn(0, uiState.items.lastIndex)
+                if (pagerState.currentPage != desiredPage) {
+                    pagerState.scrollToPage(desiredPage)
+                }
+                snapshotFlow { pagerState.currentPage }.collect { page ->
+                    viewModel.onIndexChanged(page)
+                }
             }
         }
 
@@ -150,26 +158,25 @@ fun DhikrDetailPagerScreen(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
                 onIncrement = {
+                    val targetRepeat = currentItem.repeatCount.coerceAtLeast(1)
                     if (isVibrationEnabled) {
                         FeedbackHelper.triggerVibration(
                             context,
-                            isStrong = (currentItem.completedTodayCount + 1 >= currentItem.repeatCount)
+                            isStrong = (currentItem.completedTodayCount + 1 >= targetRepeat)
                         )
                     }
-                    viewModel.incrementCounter()
+                    viewModel.incrementCounterFor(currentItem.id)
                 },
                 onNext = {
-                    if (uiState.currentIndex < uiState.items.size - 1) {
-                        scope.launch {
-                            pagerState.animateScrollToPage(uiState.currentIndex + 1)
-                        }
+                    val nextIdx = uiState.currentIndex + 1
+                    if (nextIdx < uiState.items.size) {
+                        viewModel.onIndexChanged(nextIdx)
                     }
                 },
                 onPrevious = {
-                    if (uiState.currentIndex > 0) {
-                        scope.launch {
-                            pagerState.animateScrollToPage(uiState.currentIndex - 1)
-                        }
+                    val prevIdx = uiState.currentIndex - 1
+                    if (prevIdx >= 0) {
+                        viewModel.onIndexChanged(prevIdx)
                     }
                 },
                 onClose = { isKhushuMode = false }
@@ -248,6 +255,111 @@ fun DhikrDetailPagerScreen(
                     )
                 )
             },
+            bottomBar = {
+                if (uiState.items.size > 1) {
+                    val activePage = uiState.currentIndex.coerceIn(0, uiState.items.lastIndex)
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 3.dp,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                onClick = {
+                                    if (activePage > 0) {
+                                        val targetPage = activePage - 1
+                                        viewModel.onIndexChanged(targetPage)
+                                        scope.launch { pagerState.animateScrollToPage(targetPage) }
+                                    }
+                                },
+                                enabled = activePage > 0,
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (activePage > 0) {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("dhikr_prev_button")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "السابق",
+                                        tint = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "السابق",
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "${activePage + 1} / ${uiState.items.size}",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            Surface(
+                                onClick = {
+                                    if (activePage < uiState.items.lastIndex) {
+                                        val targetPage = activePage + 1
+                                        viewModel.onIndexChanged(targetPage)
+                                        scope.launch { pagerState.animateScrollToPage(targetPage) }
+                                    }
+                                },
+                                enabled = activePage < uiState.items.lastIndex,
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (activePage < uiState.items.lastIndex) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("dhikr_next_button")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "التالي",
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (activePage < uiState.items.lastIndex) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "التالي",
+                                        tint = if (activePage < uiState.items.lastIndex) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             modifier = modifier.testTag("dhikr_detail_screen")
         ) { paddingValues ->
             Box(
@@ -268,6 +380,7 @@ fun DhikrDetailPagerScreen(
                     modifier = Modifier.fillMaxSize()
                 ) { pageIndex ->
                     val item = uiState.items[pageIndex]
+                    val targetRepeat = item.repeatCount.coerceAtLeast(1)
                     DhikrItemPageContent(
                         item = item,
                         fontScale = fontScale,
@@ -277,13 +390,13 @@ fun DhikrDetailPagerScreen(
                             if (isVibrationEnabled) {
                                 FeedbackHelper.triggerVibration(
                                     context,
-                                    isStrong = (item.completedTodayCount + 1 >= item.repeatCount)
+                                    isStrong = (item.completedTodayCount + 1 >= targetRepeat)
                                 )
                             }
-                            viewModel.incrementCounter()
+                            viewModel.incrementCounterFor(item.id)
                         },
-                        onReset = viewModel::resetCounter,
-                        onToggleFavorite = viewModel::toggleFavorite,
+                        onReset = { viewModel.resetCounterFor(item.id) },
+                        onToggleFavorite = { viewModel.toggleFavoriteFor(item.id) },
                         onShowVerification = { showVerificationSheet = true }
                     )
                 }
@@ -295,17 +408,20 @@ fun DhikrDetailPagerScreen(
                     exit = scaleOut() + fadeOut(),
                     modifier = Modifier.align(Alignment.Center)
                 ) {
+                    val activePage = pagerState.currentPage.coerceIn(0, uiState.items.lastIndex)
                     CelebrationCard(
                         onDismiss = viewModel::dismissCelebration,
                         onNext = {
                             viewModel.dismissCelebration()
-                            if (uiState.currentIndex < uiState.items.size - 1) {
+                            if (activePage < uiState.items.lastIndex) {
+                                val targetPage = activePage + 1
+                                viewModel.onIndexChanged(targetPage)
                                 scope.launch {
-                                    pagerState.animateScrollToPage(uiState.currentIndex + 1)
+                                    pagerState.animateScrollToPage(targetPage)
                                 }
                             }
                         },
-                        hasNext = uiState.currentIndex < uiState.items.size - 1
+                        hasNext = activePage < uiState.items.lastIndex
                     )
                 }
             }
@@ -377,6 +493,7 @@ fun KhushuImmersionView(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .systemBarsPadding()
                 .padding(20.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -424,44 +541,52 @@ fun KhushuImmersionView(
                 AuthenticityBadge(authenticity = item.authenticity)
             }
 
-            // 2. Center: Prominent Vocalized Arabic Text
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            // 2. Center: Prominent Vocalized Arabic Text (scrollable inside weight(1f) so bottom controls never clip!)
+            Box(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-                    .spiritualGlowBorder(
-                        isGlowing = isGlowing,
-                        glowColor = glowColor.copy(alpha = pulseAlpha),
-                        baseOutline = MaterialTheme.colorScheme.outline
-                    )
+                    .verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(26.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = item.arabicText,
-                        fontSize = (24 * fontScale).sp,
-                        lineHeight = (42 * fontScale).sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    item.benefit?.let { benefit ->
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "✨ $benefit",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
+                        .padding(vertical = 8.dp)
+                        .spiritualGlowBorder(
+                            isGlowing = isGlowing,
+                            glowColor = glowColor.copy(alpha = pulseAlpha),
+                            baseOutline = MaterialTheme.colorScheme.outline
                         )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = item.arabicText,
+                            fontSize = (22 * fontScale).sp,
+                            lineHeight = (38 * fontScale).sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        item.benefit?.let { benefit ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "✨ $benefit",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -469,12 +594,12 @@ fun KhushuImmersionView(
             // 3. Bottom Counter & Navigation Chevrons
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(bottom = 20.dp)
+                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
             ) {
                 // Large Glowing Counter
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(130.dp)
+                    modifier = Modifier.size(116.dp)
                 ) {
                     Surface(
                         shape = CircleShape,
@@ -537,7 +662,8 @@ fun KhushuImmersionView(
                 ) {
                     IconButton(
                         onClick = onPrevious,
-                        enabled = currentIndex > 0
+                        enabled = currentIndex > 0,
+                        modifier = Modifier.testTag("khushu_prev_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -555,7 +681,8 @@ fun KhushuImmersionView(
 
                     IconButton(
                         onClick = onNext,
-                        enabled = currentIndex < totalItems - 1
+                        enabled = currentIndex < totalItems - 1,
+                        modifier = Modifier.testTag("khushu_next_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -583,10 +710,9 @@ fun DhikrItemPageContent(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val isCompleted = item.completedTodayCount >= item.repeatCount && item.repeatCount > 0
-    val progress = if (item.repeatCount > 0) {
-        (item.completedTodayCount.toFloat() / item.repeatCount.toFloat()).coerceIn(0f, 1f)
-    } else 0f
+    val targetRepeat = item.repeatCount.coerceAtLeast(1)
+    val isCompleted = item.completedTodayCount >= targetRepeat
+    val progress = (item.completedTodayCount.toFloat() / targetRepeat.toFloat()).coerceIn(0f, 1f)
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -732,7 +858,7 @@ fun DhikrItemPageContent(
                         indication = null,
                         onClick = onIncrement
                     )
-                    .testTag("dhikr_counter_button")
+                    .testTag("dhikr_counter_button_${item.id}")
             ) {
                 // Background Circle with subtle gradient
                 Surface(
@@ -766,6 +892,11 @@ fun DhikrItemPageContent(
                             fontWeight = FontWeight.Bold,
                             color = BadgeSahihGreen
                         )
+                        Text(
+                            text = "${item.completedTodayCount} / $targetRepeat",
+                            fontSize = 12.sp,
+                            color = BadgeSahihGreen
+                        )
                     } else {
                         Text(
                             text = "${item.completedTodayCount}",
@@ -774,7 +905,7 @@ fun DhikrItemPageContent(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "من ${item.repeatCount}",
+                            text = "من $targetRepeat",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
@@ -851,6 +982,7 @@ fun CelebrationCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(44.dp)
+                        .testTag("celebration_dismiss_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("تم", fontWeight = FontWeight.Bold)
@@ -865,6 +997,7 @@ fun CelebrationCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
+                            .testTag("celebration_next_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text("التالي ⬅️", color = Color.White, fontWeight = FontWeight.Bold)

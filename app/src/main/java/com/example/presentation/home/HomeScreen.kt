@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -136,7 +137,6 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onCategoryClick: (String, String) -> Unit,
     onDhikrClick: (Long) -> Unit,
-    onOpenAiClick: () -> Unit,
     onOpenSebhaClick: () -> Unit = {},
     prayerUiState: PrayerTimesUiState? = null,
     onOpenPrayerClick: () -> Unit = {},
@@ -197,7 +197,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "تأكد من كتابة الكلمة بشكل صحيح مثل: السفر، النوم، الصلاة، أو استخدم المساعد الذكي",
+                                    text = "تأكد من كتابة الكلمة بشكل صحيح مثل: السفر، النوم، الصلاة، أو تصفح أقسام الأذكار والأدعية الموثقة",
                                     style = MaterialTheme.typography.bodySmall,
                                     textAlign = TextAlign.Center,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -221,7 +221,8 @@ fun HomeScreen(
                                 item = item,
                                 fontSizeMultiplier = fontScale,
                                 onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) }
+                                onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                onIncrementCounter = { viewModel.incrementCounter(item) }
                             )
                         }
                     }
@@ -276,14 +277,6 @@ fun HomeScreen(
                 item {
                     DailyWirdProgressCard(
                         progress = uiState.dailyGoalProgress,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-
-                // 7. AI Assistant Banner Card
-                item {
-                    AiAssistantPromoCard(
-                        onClick = onOpenAiClick,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
@@ -359,7 +352,8 @@ fun HomeHeaderSection(
                     )
                 )
             )
-            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp)
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)
     ) {
         // Decorative Arabesque Watermark in Header
         IslamicArabesqueWatermark(
@@ -838,71 +832,6 @@ fun DailyWirdProgressCard(
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             )
-        }
-    }
-}
-
-@Composable
-fun AiAssistantPromoCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .testTag("ai_assistant_card")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = "رفيق الذكر الذكي",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "رفيق الذكر الذكي 🤖",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "اسأل عن أي مناسبة: «أنا مسافر ماذا أقول؟» مستندًا للمصادر فقط",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }

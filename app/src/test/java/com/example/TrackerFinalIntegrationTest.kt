@@ -190,9 +190,9 @@ class TrackerFinalIntegrationTest {
         assertTrue("android.permission.POST_NOTIFICATIONS" in permissions)
         assertTrue("android.permission.RECEIVE_BOOT_COMPLETED" in permissions)
 
-        // All 6 legacy bottom navigation tabs remain completely intact
+        // All 6 bottom navigation tabs remain intact (Daily Tracker replaced removed AI tab)
         assertEquals(
-            listOf("home", "quran", "ai", "favorites", "stats", "settings"),
+            listOf("home", "quran", "worship_tracker_tab", "favorites", "stats", "settings"),
             bottomNavItems.map { it.route }
         )
     }

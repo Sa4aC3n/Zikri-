@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.core.notifications.DhikrNotificationSoundCatalog
+import com.example.core.notifications.DhikrNotificationTone
 import com.example.fasting.domain.FastingReminderTiming
 import com.example.fasting.domain.FastingSettings
 import com.example.fasting.domain.ScheduledFastingReminder
@@ -38,18 +40,26 @@ class FastingReminderScheduler(
 ) {
     private val appContext: Context = context.applicationContext
 
-    fun ensureNotificationChannel() {
+    fun ensureNotificationChannel(
+        tone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
-        if (manager.getNotificationChannel(CHANNEL_FASTING) == null) {
+        runCatching { manager.deleteNotificationChannel(CHANNEL_FASTING) }
+        val channelId = channelIdFor(tone)
+        if (manager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
-                CHANNEL_FASTING,
-                "تذكيرات الصيام والسنن",
+                channelId,
+                "تذكيرات الصيام والسنن • ${tone.titleAr}",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "تذكيرات لطيفة بصيام الاثنين والخميس والأيام البيض"
+                description = "تذكيرات لطيفة بصيام الاثنين والخميس والأيام البيض بنغمة الذكر الصوتي"
                 enableVibration(true)
+                setSound(
+                    DhikrNotificationSoundCatalog.soundUriFor(appContext, tone),
+                    DhikrNotificationSoundCatalog.notificationAudioAttributes()
+                )
             }
             manager.createNotificationChannel(channel)
         }
@@ -172,11 +182,12 @@ class FastingReminderScheduler(
         )
         if (!recorded) return false
 
+        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
         val silent = fastingSettings.soundMode == PrayerSoundMode.SILENT
         val channelId = if (silent) {
             PrayerNotificationScheduler.CHANNEL_PRAYER_SILENT
         } else {
-            CHANNEL_FASTING
+            channelIdFor(activeTone)
         }
 
         val tapIntent = Intent(appContext, MainActivity::class.java).apply {
@@ -200,6 +211,10 @@ class FastingReminderScheduler(
             .setSilent(silent)
             .setContentIntent(contentIntent)
 
+        if (!silent) {
+            builder.setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
+        }
+
         if (!fastingSettings.vibrate || silent) {
             builder.setVibrate(longArrayOf(0L))
         }
@@ -214,6 +229,9 @@ class FastingReminderScheduler(
 
     companion object {
         const val CHANNEL_FASTING = "zikri_fasting_reminders_v1"
+
+        fun channelIdFor(tone: DhikrNotificationTone): String =
+            "zikri_fasting_reminders_v2_${tone.channelSuffix}"
         const val ACTION_FIRE_FASTING_REMINDER = "com.zikri.app.action.FIRE_FASTING_REMINDER"
         const val EXTRA_FASTING_TIMING = "extra_fasting_timing"
         const val EXTRA_FASTING_TITLE = "extra_fasting_title"

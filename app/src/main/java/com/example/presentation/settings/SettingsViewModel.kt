@@ -3,6 +3,7 @@ package com.example.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.core.notifications.DhikrNotificationTone
 import com.example.data.repository.PreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,9 @@ class SettingsViewModel(
 
     val isSoundEnabled: StateFlow<Boolean> = preferencesRepository.isSoundEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val notificationTone: StateFlow<String> = preferencesRepository.notificationTone
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DhikrNotificationTone.DEFAULT.id)
 
     val isNotificationsEnabled: StateFlow<Boolean> = preferencesRepository.isNotificationsEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -65,6 +69,10 @@ class SettingsViewModel(
 
     fun setSoundEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setSoundEnabled(enabled) }
+    }
+
+    fun setNotificationTone(tone: DhikrNotificationTone) {
+        viewModelScope.launch { preferencesRepository.setNotificationTone(tone) }
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {

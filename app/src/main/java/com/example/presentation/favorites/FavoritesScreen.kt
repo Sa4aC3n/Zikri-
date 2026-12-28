@@ -133,7 +133,8 @@ fun FavoritesScreen(
                                 item = item,
                                 fontSizeMultiplier = fontScale,
                                 onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) }
+                                onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                onIncrementCounter = { viewModel.incrementCounter(item) }
                             )
                         }
                     }

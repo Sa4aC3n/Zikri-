@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -17,6 +16,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.core.notifications.DhikrNotificationSoundCatalog
+import com.example.core.notifications.DhikrNotificationTone
 import com.example.prayer.data.PrayerNotificationRepository
 import com.example.prayer.domain.ArabicPrayerFormatter
 import com.example.prayer.domain.PrayerAlarmKind
@@ -51,39 +52,48 @@ class PrayerNotificationScheduler(
 ) {
     private val appContext: Context = context.applicationContext
 
-    fun ensureNotificationChannels() {
+    fun ensureNotificationChannels(
+        tone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
 
-        val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        // Clean up legacy v1 channels that used system default beep
+        LEGACY_V1_CHANNELS.forEach { legacyId ->
+            runCatching { manager.deleteNotificationChannel(legacyId) }
+        }
+
+        val dhikrSoundUri = DhikrNotificationSoundCatalog.soundUriFor(appContext, tone)
+        val soundAttrs = DhikrNotificationSoundCatalog.notificationAudioAttributes()
 
         val channels = listOf(
             NotificationChannel(
-                CHANNEL_PRAYER_SOUND_VIBRATE,
-                "مواقيت الصلاة (صوت واهتزاز)",
+                soundVibrateChannelId(tone),
+                "مواقيت الصلاة • ${tone.titleAr} (صوت واهتزاز)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات دخول أوقات الصلوات الخمس بالصوت والاهتزاز"
+                description = "إشعارات دخول أوقات الصلوات الخمس بنغمة الذكر الصوتي مع الاهتزاز"
                 enableVibration(true)
-                setSound(defaultSoundUri, audioAttributes)
+                setSound(dhikrSoundUri, soundAttrs)
             },
             NotificationChannel(
-                CHANNEL_PRAYER_SOUND_ONLY,
-                "مواقيت الصلاة (صوت دون اهتزاز)",
+                soundOnlyChannelId(tone),
+                "مواقيت الصلاة • ${tone.titleAr} (صوت فقط)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات دخول أوقات الصلوات الخمس بالصوت دون اهتزاز"
+                description = "إشعارات دخول أوقات الصلوات الخمس بنغمة الذكر الصوتي دون اهتزاز"
                 enableVibration(false)
-                setSound(defaultSoundUri, audioAttributes)
+                setSound(dhikrSoundUri, soundAttrs)
             },
             NotificationChannel(
-                CHANNEL_PRAYER_SOFT,
-                "مواقيت الصلاة (تنبيه هادئ)",
+                softChannelId(tone),
+                "مواقيت الصلاة • ${tone.titleAr} (هادئ)",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "تنبيه هادئ عند دخول وقت الصلاة"
+                description = "تنبيه هادئ بنغمة الذكر الصوتي عند دخول وقت الصلاة"
                 enableVibration(true)
+                setSound(dhikrSoundUri, soundAttrs)
             },
             NotificationChannel(
                 CHANNEL_PRAYER_SILENT,
@@ -95,12 +105,13 @@ class PrayerNotificationScheduler(
                 setSound(null, null)
             },
             NotificationChannel(
-                CHANNEL_PRAYER_PRE_REMINDER,
-                "تذكير ما قبل الصلاة",
+                preReminderChannelId(tone),
+                "تذكير ما قبل الصلاة • ${tone.titleAr}",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "تذكير اختياري قبل دخول وقت الصلاة بمدة يحددها المستخدم"
+                description = "تذكير اختياري قبل دخول وقت الصلاة بنغمة الذكر الصوتي"
                 enableVibration(true)
+                setSound(dhikrSoundUri, soundAttrs)
             }
         )
 
@@ -346,10 +357,11 @@ class PrayerNotificationScheduler(
         } else {
             "تذكير لطيف بأداء ${slot.titleAr}."
         }
+        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
         val channelId = when (soundMode) {
             PrayerSoundMode.SILENT -> CHANNEL_PRAYER_SILENT
-            PrayerSoundMode.SOFT_TONE -> CHANNEL_PRAYER_SOFT
-            PrayerSoundMode.DEFAULT_SOUND -> if (vibrate) CHANNEL_PRAYER_SOUND_VIBRATE else CHANNEL_PRAYER_SOUND_ONLY
+            PrayerSoundMode.SOFT_TONE -> softChannelId(activeTone)
+            PrayerSoundMode.DEFAULT_SOUND -> if (vibrate) soundVibrateChannelId(activeTone) else soundOnlyChannelId(activeTone)
         }
         val targetRoute = if (content != null) {
             "prayer_content_detail/${content.id}?prayer=SUNNAH"
@@ -559,6 +571,11 @@ class PrayerNotificationScheduler(
             .setSilent(silent)
             .setContentIntent(contentIntent)
 
+        if (!silent) {
+            val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+            builder.setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
+        }
+
         if (!vibrate || silent) {
             builder.setVibrate(longArrayOf(0L))
         }
@@ -571,19 +588,23 @@ class PrayerNotificationScheduler(
         }
     }
 
-    fun resolveChannelId(kind: PrayerAlarmKind, config: PrayerNotificationConfig): String {
+    fun resolveChannelId(
+        kind: PrayerAlarmKind,
+        config: PrayerNotificationConfig,
+        tone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
+    ): String {
         if (kind == PrayerAlarmKind.PRE_REMINDER) {
             return if (config.soundMode == PrayerSoundMode.SILENT) {
                 CHANNEL_PRAYER_SILENT
             } else {
-                CHANNEL_PRAYER_PRE_REMINDER
+                preReminderChannelId(tone)
             }
         }
         return when (config.soundMode) {
             PrayerSoundMode.SILENT -> CHANNEL_PRAYER_SILENT
-            PrayerSoundMode.SOFT_TONE -> CHANNEL_PRAYER_SOFT
+            PrayerSoundMode.SOFT_TONE -> softChannelId(tone)
             PrayerSoundMode.DEFAULT_SOUND -> {
-                if (config.vibrate) CHANNEL_PRAYER_SOUND_VIBRATE else CHANNEL_PRAYER_SOUND_ONLY
+                if (config.vibrate) soundVibrateChannelId(tone) else soundOnlyChannelId(tone)
             }
         }
     }
@@ -594,6 +615,25 @@ class PrayerNotificationScheduler(
         const val CHANNEL_PRAYER_SOFT = "zikri_prayer_soft_v1"
         const val CHANNEL_PRAYER_SILENT = "zikri_prayer_silent_v1"
         const val CHANNEL_PRAYER_PRE_REMINDER = "zikri_prayer_pre_reminder_v1"
+
+        private val LEGACY_V1_CHANNELS = listOf(
+            CHANNEL_PRAYER_SOUND_VIBRATE,
+            CHANNEL_PRAYER_SOUND_ONLY,
+            CHANNEL_PRAYER_SOFT,
+            CHANNEL_PRAYER_PRE_REMINDER
+        )
+
+        fun soundVibrateChannelId(tone: DhikrNotificationTone): String =
+            "zikri_prayer_sound_vibrate_v2_${tone.channelSuffix}"
+
+        fun soundOnlyChannelId(tone: DhikrNotificationTone): String =
+            "zikri_prayer_sound_only_v2_${tone.channelSuffix}"
+
+        fun softChannelId(tone: DhikrNotificationTone): String =
+            "zikri_prayer_soft_v2_${tone.channelSuffix}"
+
+        fun preReminderChannelId(tone: DhikrNotificationTone): String =
+            "zikri_prayer_pre_reminder_v2_${tone.channelSuffix}"
 
         const val ACTION_FIRE_PRAYER_ALARM = "com.zikri.app.action.FIRE_PRAYER_ALARM"
         const val ACTION_FIRE_SUNNAH_ALARM = "com.zikri.app.action.FIRE_SUNNAH_ALARM"

@@ -89,6 +89,10 @@ class DhikrRepository(
         }
     }
 
+    suspend fun getDhikrOnce(id: Long): DhikrItem? {
+        return dhikrDao.getById(id)?.toDomainModel()
+    }
+
     fun searchDhikr(query: String): Flow<List<DhikrItem>> {
         val today = getTodayString()
         return combine(

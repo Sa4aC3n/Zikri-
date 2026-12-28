@@ -1,18 +1,19 @@
 package com.example.presentation.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
@@ -65,8 +66,6 @@ import com.example.tracker.presentation.TrackerManageScreen
 import com.example.tracker.presentation.TrackerManageViewModel
 import com.example.tracker.presentation.WorshipStatsScreen
 import java.time.LocalDate
-import com.example.presentation.ai.AiAssistantScreen
-import com.example.presentation.ai.AiAssistantViewModel
 import com.example.presentation.detail.DhikrDetailPagerScreen
 import com.example.presentation.detail.DhikrDetailViewModel
 import com.example.presentation.favorites.FavoritesScreen
@@ -90,7 +89,7 @@ import java.nio.charset.StandardCharsets
 sealed class Screen(val route: String, val titleAr: String, val iconFilled: ImageVector, val iconOutlined: ImageVector) {
     data object Home : Screen("home", "الرئيسية", Icons.Filled.Home, Icons.Outlined.Home)
     data object Quran : Screen("quran", "القرآن", Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook)
-    data object Ai : Screen("ai", "رفيق الذكر", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+    data object Tracker : Screen("worship_tracker_tab", "محاسبتي", Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle)
     data object Favorites : Screen("favorites", "المفضلة", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)
     data object Stats : Screen("stats", "إنجازاتي", Icons.Filled.BarChart, Icons.Outlined.BarChart)
     data object Settings : Screen("settings", "الإعدادات", Icons.Filled.Settings, Icons.Outlined.Settings)
@@ -99,7 +98,7 @@ sealed class Screen(val route: String, val titleAr: String, val iconFilled: Imag
 val bottomNavItems = listOf(
     Screen.Home,
     Screen.Quran,
-    Screen.Ai,
+    Screen.Tracker,
     Screen.Favorites,
     Screen.Stats,
     Screen.Settings
@@ -129,6 +128,7 @@ fun MainAppNavigation(
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (showBottomBar) {
                     NavigationBar(
@@ -214,9 +214,6 @@ fun MainAppNavigation(
                         onDhikrClick = { dhikrId ->
                             navController.navigate("dhikr_detail?dhikrId=$dhikrId")
                         },
-                        onOpenAiClick = {
-                            navController.navigate(Screen.Ai.route)
-                        },
                         onOpenSebhaClick = {
                             navController.navigate("sebha")
                         },
@@ -226,7 +223,13 @@ fun MainAppNavigation(
                         },
                         trackerUiState = trackerUiState,
                         onOpenTrackerClick = {
-                            navController.navigate("worship_tracker")
+                            navController.navigate(Screen.Tracker.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     )
                 }
@@ -247,19 +250,17 @@ fun MainAppNavigation(
                     )
                 }
 
-                // 3. AI Assistant
-                composable(Screen.Ai.route) {
-                    val aiViewModel: AiAssistantViewModel = viewModel(
-                        factory = AiAssistantViewModel.Factory(
-                            appContainer.aiAssistantRepository,
-                            appContainer.dhikrRepository
-                        )
+                // 3. Daily Worship Tracker Bottom Tab (replaces removed AI companion tab)
+                composable(Screen.Tracker.route) {
+                    val trackerViewModel: DailyTrackerViewModel = viewModel(
+                        factory = DailyTrackerViewModel.Factory(appContainer.trackerRepository)
                     )
-                    AiAssistantScreen(
-                        viewModel = aiViewModel,
-                        onDhikrClick = { dhikrId ->
-                            navController.navigate("dhikr_detail?dhikrId=$dhikrId")
-                        }
+                    DailyWorshipTrackerScreen(
+                        viewModel = trackerViewModel,
+                        onBackClick = { navController.navigate(Screen.Home.route) },
+                        onOpenStatsClick = { navController.navigate("worship_tracker_stats") },
+                        onOpenManageClick = { navController.navigate("worship_tracker_manage?tab=0") },
+                        showBackButton = false
                     )
                 }
 
