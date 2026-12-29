@@ -82,6 +82,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +92,9 @@ import com.example.core.util.ShareHelper
 import com.example.domain.model.DhikrItem
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.VerificationBottomSheet
+import com.example.ui.designsystem.LocalReducedMotion
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.computeDynamicReadingMetrics
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
 import com.example.ui.theme.IslamicArabesqueWatermark
@@ -452,18 +456,27 @@ fun KhushuImmersionView(
     modifier: Modifier = Modifier
 ) {
     val isCompleted = item.completedTodayCount >= item.repeatCount && item.repeatCount > 0
+    val reducedMotion = LocalReducedMotion.current
+    val dynamicReading = remember(item.arabicText, fontScale) {
+        computeDynamicReadingMetrics(item.arabicText, fontScale, isImmersionMode = true)
+    }
 
-    // Breathing glow aura animation
-    val infiniteTransition = rememberInfiniteTransition(label = "khushu_breathing")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "khushu_pulse"
-    )
+    // Breathing glow aura animation (respects system Reduce Motion & low-RAM devices)
+    val pulseAlpha = if (isGlowing && !reducedMotion) {
+        val infiniteTransition = rememberInfiniteTransition(label = "khushu_breathing")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "khushu_pulse"
+        )
+        animated
+    } else {
+        0.5f
+    }
 
     Box(
         modifier = modifier
@@ -570,11 +583,11 @@ fun KhushuImmersionView(
                     ) {
                         Text(
                             text = item.arabicText,
-                            fontSize = (22 * fontScale).sp,
-                            lineHeight = (38 * fontScale).sp,
+                            fontSize = dynamicReading.fontSizeSp.sp,
+                            lineHeight = dynamicReading.lineHeightSp.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
+                            textAlign = dynamicReading.textAlign,
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -713,45 +726,55 @@ fun DhikrItemPageContent(
     val targetRepeat = item.repeatCount.coerceAtLeast(1)
     val isCompleted = item.completedTodayCount >= targetRepeat
     val progress = (item.completedTodayCount.toFloat() / targetRepeat.toFloat()).coerceIn(0f, 1f)
+    val reducedMotion = LocalReducedMotion.current
+    val dynamicReading = remember(item.arabicText, fontScale) {
+        computeDynamicReadingMetrics(item.arabicText, fontScale, isImmersionMode = false)
+    }
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 280),
         label = "progress"
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    ZikriAdaptiveContainer(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Authenticity & Source Pill
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AuthenticityBadge(
-                    authenticity = item.authenticity,
-                    onClick = onShowVerification
-                )
+                Spacer(modifier = Modifier.height(10.dp))
 
-                Text(
-                    text = item.sourceName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+                // Authenticity & Source Pill
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AuthenticityBadge(
+                        authenticity = item.authenticity,
+                        onClick = onShowVerification
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Text(
+                        text = item.sourceName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
 
             Spacer(modifier = Modifier.height(18.dp))
 
@@ -777,11 +800,11 @@ fun DhikrItemPageContent(
                 ) {
                     Text(
                         text = item.arabicText,
-                        fontSize = (22 * fontScale).sp,
-                        lineHeight = (38 * fontScale).sp,
+                        fontSize = dynamicReading.fontSizeSp.sp,
+                        lineHeight = dynamicReading.lineHeightSp.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Right,
+                        textAlign = dynamicReading.textAlign,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -921,6 +944,7 @@ fun DhikrItemPageContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
     }
 }
 

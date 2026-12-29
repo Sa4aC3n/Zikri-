@@ -1,9 +1,12 @@
 package com.example.presentation.navigation
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -22,6 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +54,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.core.AppContainer
+import com.example.ui.designsystem.rememberZikriLayoutMetrics
 import com.example.fasting.presentation.FastingCalendarScreen
 import com.example.fasting.presentation.FastingCalendarViewModel
 import com.example.islamiccontent.presentation.IslamicLibraryDetailScreen
@@ -124,16 +132,30 @@ fun MainAppNavigation(
         }
     }
 
-    val showBottomBar = bottomNavItems.any { it.route == currentRoute }
+    val showPrimaryNav = bottomNavItems.any { it.route == currentRoute }
+    val layoutMetrics = rememberZikriLayoutMetrics()
+    val useRail = layoutMetrics.useNavigationRail
+
+    fun navigateToTab(route: String) {
+        if (currentRoute != route) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (showBottomBar) {
+                if (showPrimaryNav && !useRail) {
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
+                        tonalElevation = 1.dp,
                         modifier = Modifier.testTag("main_bottom_nav")
                     ) {
                         bottomNavItems.forEach { screen ->
@@ -149,28 +171,20 @@ fun MainAppNavigation(
                                 label = {
                                     Text(
                                         text = screen.titleAr,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     )
                                 },
                                 selected = isSelected,
-                                onClick = {
-                                    if (currentRoute != screen.route) {
-                                        navController.navigate(screen.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                },
+                                onClick = { navigateToTab(screen.route) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                                 ),
                                 modifier = Modifier.testTag("nav_item_${screen.route}")
                             )
@@ -180,13 +194,60 @@ fun MainAppNavigation(
             },
             modifier = modifier.fillMaxSize()
         ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = Screen.Home.route,
+            Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                if (showPrimaryNav && useRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .statusBarsPadding()
+                            .testTag("main_nav_rail")
+                    ) {
+                        bottomNavItems.forEach { screen ->
+                            val isSelected = currentRoute == screen.route
+                            NavigationRailItem(
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isSelected) screen.iconFilled else screen.iconOutlined,
+                                        contentDescription = screen.titleAr,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = screen.titleAr,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                selected = isSelected,
+                                onClick = { navigateToTab(screen.route) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                                ),
+                                modifier = Modifier.testTag("nav_item_${screen.route}")
+                            )
+                        }
+                    }
+                }
+
+                NavHost(
+                    navController = navController,
+                    startDestination = Screen.Home.route,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
                 // 1. Home
                 composable(Screen.Home.route) {
                     val homeViewModel: HomeViewModel = viewModel(
@@ -223,13 +284,13 @@ fun MainAppNavigation(
                         },
                         trackerUiState = trackerUiState,
                         onOpenTrackerClick = {
-                            navController.navigate(Screen.Tracker.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            navigateToTab(Screen.Tracker.route)
+                        },
+                        onOpenFastingClick = {
+                            navController.navigate("fasting_calendar")
+                        },
+                        onOpenLibraryClick = {
+                            navController.navigate("islamic_library")
                         }
                     )
                 }
@@ -637,6 +698,7 @@ fun MainAppNavigation(
                         initialTab = initialTab
                     )
                 }
+            }
             }
         }
     }

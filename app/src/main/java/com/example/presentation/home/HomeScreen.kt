@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,19 +23,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -60,11 +61,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,12 +80,18 @@ import com.example.prayer.presentation.PrayerTimesUiState
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.DhikrCard
 import com.example.tracker.presentation.DailyTrackerUiState
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSectionHeader
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.rememberZikriLayoutMetrics
 import com.example.ui.theme.AccentCoral
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
 import com.example.ui.theme.spiritualGlowBorder
+import java.time.LocalDate
 import java.util.Calendar
 
 data class ContextualWirdInfo(
@@ -142,6 +151,8 @@ fun HomeScreen(
     onOpenPrayerClick: () -> Unit = {},
     trackerUiState: DailyTrackerUiState? = null,
     onOpenTrackerClick: () -> Unit = {},
+    onOpenFastingClick: () -> Unit = {},
+    onOpenLibraryClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -149,31 +160,44 @@ fun HomeScreen(
     val fontScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val layoutMetrics = rememberZikriLayoutMetrics()
+    val hPad = layoutMetrics.horizontalPadding
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        LazyColumn(
+        ZikriAdaptiveContainer(
+            metrics = layoutMetrics,
             modifier = modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .testTag("home_screen"),
-            contentPadding = PaddingValues(bottom = 90.dp)
         ) {
-            // 1. Top Greeting Header with Arabesque touch
-            item {
-                HomeHeaderSection(
-                    streakDays = userStats.streakDays,
-                    totalRecitations = userStats.totalRecitations
-                )
-            }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .testTag("home_screen"),
+                contentPadding = PaddingValues(bottom = 96.dp)
+            ) {
+                // 1. World-Class Hero Section (Branding + Hijri/Gregorian Date + Streak + Quick Access)
+                item {
+                    HomeHeaderSection(
+                        streakDays = userStats.streakDays,
+                        totalRecitations = userStats.totalRecitations,
+                        onOpenPrayerClick = onOpenPrayerClick,
+                        onOpenTrackerClick = onOpenTrackerClick,
+                        onOpenSebhaClick = onOpenSebhaClick,
+                        onOpenFastingClick = onOpenFastingClick,
+                        onOpenLibraryClick = onOpenLibraryClick
+                    )
+                }
 
-            // 2. Search Bar
-            item {
-                HomeSearchBar(
-                    query = uiState.searchQuery,
-                    onQueryChanged = viewModel::onSearchQueryChanged,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-            }
+                // 2. Search Bar
+                item {
+                    HomeSearchBar(
+                        query = uiState.searchQuery,
+                        onQueryChanged = viewModel::onSearchQueryChanged,
+                        modifier = Modifier.padding(horizontal = hPad, vertical = ZikriSpacing.sm)
+                    )
+                }
 
             // If Searching, show search results
             if (uiState.isSearching) {
@@ -281,40 +305,26 @@ fun HomeScreen(
                     )
                 }
 
-                // 8. Primary Categories Header
+                // 8. Primary Categories Header (Unified Design System)
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "أقسام الأذكار والأدعية",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "${uiState.categories.size} تصنيفًا موثقًا",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    ZikriSectionHeader(
+                        title = "أقسام الأذكار والأدعية",
+                        subtitle = "${uiState.categories.size} تصنيفًا موثقًا ومفهرسًا",
+                        modifier = Modifier.padding(horizontal = hPad, vertical = ZikriSpacing.md)
+                    )
                 }
 
-                // 9. Categories Grid (Inlined items)
+                // 9. Adaptive Categories Grid (2 cols phone, 3 medium/foldable, 4 tablet)
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        val chunked = uiState.categories.chunked(2)
+                    val cols = layoutMetrics.categoryColumns
+                    Column(modifier = Modifier.padding(horizontal = hPad)) {
+                        val chunked = uiState.categories.chunked(cols)
                         chunked.forEach { rowCategories ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 5.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
                             ) {
                                 rowCategories.forEach { category ->
                                     CategoryCard(
@@ -323,7 +333,7 @@ fun HomeScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
-                                if (rowCategories.size == 1) {
+                                repeat(cols - rowCategories.size) {
                                     Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
@@ -332,15 +342,44 @@ fun HomeScreen(
                 }
             }
         }
+        }
     }
 }
+
+private data class QuickAccessShortcut(
+    val id: String,
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit
+)
 
 @Composable
 fun HomeHeaderSection(
     streakDays: Int,
     totalRecitations: Int,
+    onOpenPrayerClick: () -> Unit = {},
+    onOpenTrackerClick: () -> Unit = {},
+    onOpenSebhaClick: () -> Unit = {},
+    onOpenFastingClick: () -> Unit = {},
+    onOpenLibraryClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val today = LocalDate.now()
+    val hijriDateAr = ArabicPrayerFormatter.formatHijriDateAr(today)
+    val gregorianDateAr = ArabicPrayerFormatter.formatGregorianDateAr(today)
+    val greetingAr = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+        in 4..11 -> "صباح النور والذكر 🌿"
+        in 12..16 -> "طاب يومك بذكر الله 🌿"
+        else -> "مساء السكينة والذكر 🌙"
+    }
+    val shortcuts = listOf(
+        QuickAccessShortcut("prayer", "مواقيت الصلاة", Icons.Default.AccessTime, onOpenPrayerClick),
+        QuickAccessShortcut("tracker", "محاسبتي", Icons.Default.CheckCircle, onOpenTrackerClick),
+        QuickAccessShortcut("sebha", "السبحة", Icons.Default.AutoAwesome, onOpenSebhaClick),
+        QuickAccessShortcut("fasting", "الصيام", Icons.Default.NightsStay, onOpenFastingClick),
+        QuickAccessShortcut("library", "المكتبة", Icons.AutoMirrored.Filled.MenuBook, onOpenLibraryClick)
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -348,18 +387,19 @@ fun HomeHeaderSection(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.05f),
                         MaterialTheme.colorScheme.background
                     )
                 )
             )
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)
+            .padding(start = ZikriSpacing.lg, end = ZikriSpacing.lg, top = ZikriSpacing.lg, bottom = ZikriSpacing.md)
     ) {
         // Decorative Arabesque Watermark in Header
         IslamicArabesqueWatermark(
             modifier = Modifier
-                .size(120.dp)
-                .align(Alignment.CenterEnd),
+                .size(128.dp)
+                .align(Alignment.TopEnd),
             color = MaterialTheme.colorScheme.primary,
             alpha = 0.05f
         )
@@ -378,32 +418,36 @@ fun HomeHeaderSection(
                         painter = painterResource(id = R.drawable.app_logo),
                         contentDescription = "شعار تطبيق ذِكري",
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(ZikriRadius.sm))
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(ZikriSpacing.md))
                     Column {
                         Text(
-                            text = "السلام عليكم ورحمة الله 🌿",
+                            text = greetingAr,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "اجعل لسانك رطبًا بذكر الله تعالى",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "ذِكري • اجعل لسانك رطبًا بذكر الله",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(ZikriSpacing.sm))
 
                 // Streak pill
                 Surface(
-                    color = AccentCoral.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(16.dp)
+                    color = AccentCoral.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(ZikriRadius.md)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -413,15 +457,108 @@ fun HomeHeaderSection(
                             imageVector = Icons.Default.LocalFireDepartment,
                             contentDescription = "سلسلة الذكر",
                             tint = AccentCoral,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "$streakDays يومًا",
                             color = AccentCoral,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 12.sp
                         )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(ZikriSpacing.md))
+
+            // Hijri & Gregorian Date Strip
+            Surface(
+                shape = RoundedCornerShape(ZikriRadius.sm),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_date_banner")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ZikriSpacing.md, vertical = ZikriSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "$hijriDateAr  •  $gregorianDateAr",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (totalRecitations > 0) {
+                        Spacer(modifier = Modifier.width(ZikriSpacing.sm))
+                        Text(
+                            text = "$totalRecitations ذكر",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(ZikriSpacing.md))
+
+            // Smart Quick Access Pills
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_quick_access_row")
+            ) {
+                items(shortcuts, key = { it.id }) { shortcut ->
+                    Surface(
+                        shape = RoundedCornerShape(ZikriRadius.md),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                        shadowElevation = 0.5.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clickable(onClick = shortcut.onClick)
+                            .testTag("quick_access_${shortcut.id}")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = shortcut.icon,
+                                contentDescription = shortcut.label,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = shortcut.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -846,25 +983,25 @@ fun CategoryCard(
     val glowColor = LocalGlowColor.current
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(ZikriRadius.md),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
-            .height(100.dp)
+            .defaultMinSize(minHeight = 106.dp)
             .clickable { onClick() }
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
                 baseOutline = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZikriRadius.md)
             )
             .testTag("category_card_${category.id}")
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -893,20 +1030,25 @@ fun CategoryCard(
                 }
             }
 
+            Spacer(modifier = Modifier.height(ZikriSpacing.sm))
+
             Column {
                 Text(
                     text = category.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = category.subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

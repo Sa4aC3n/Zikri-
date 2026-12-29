@@ -83,10 +83,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.util.FeedbackHelper
+import com.example.ui.designsystem.LocalReducedMotion
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
-import com.example.ui.theme.LocalIsLowRamDevice
 import com.example.ui.theme.spiritualGlowBorder
 import kotlinx.coroutines.launch
 import kotlin.math.cos
@@ -103,14 +103,14 @@ fun DigitalSebhaScreen(
     val isVibrationEnabled by viewModel.isVibrationEnabled.collectAsStateWithLifecycle()
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
-    val isLowRamDevice = LocalIsLowRamDevice.current
+    val reducedMotion = LocalReducedMotion.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showResetDialog by remember { mutableStateOf(false) }
 
-    // Pulsing aura animation when glowing enabled (disabled on low-RAM devices to save CPU/battery)
-    val pulseAlpha = if (isGlowing && !isLowRamDevice) {
+    // Pulsing aura animation when glowing enabled (respects system Reduce Motion & low-RAM devices)
+    val pulseAlpha = if (isGlowing && !reducedMotion) {
         val infiniteTransition = rememberInfiniteTransition(label = "sebha_glow")
         val animated by infiniteTransition.animateFloat(
             initialValue = 0.25f,

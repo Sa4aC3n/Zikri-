@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.util.FeedbackHelper
@@ -58,6 +59,8 @@ import com.example.core.util.ShareHelper
 import com.example.domain.model.Authenticity
 import com.example.domain.model.DhikrItem
 import com.example.domain.model.SourceType
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
 import com.example.ui.theme.BadgeGeneralBg
 import com.example.ui.theme.BadgeGeneralGray
 import com.example.ui.theme.BadgeHasanBg
@@ -128,9 +131,9 @@ fun DhikrCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(ZikriRadius.lg),
         modifier = modifier
             .fillMaxWidth()
             .then(if (onCardClick != null) Modifier.clickable { onCardClick() } else Modifier)
@@ -139,7 +142,7 @@ fun DhikrCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp)
+                .padding(ZikriSpacing.lg)
         ) {
             // Top Row: Title & Authenticity Badge
             Row(
@@ -149,11 +152,15 @@ fun DhikrCard(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+
+                Spacer(modifier = Modifier.width(ZikriSpacing.sm))
 
                 AuthenticityBadge(
                     authenticity = item.authenticity,
@@ -161,18 +168,31 @@ fun DhikrCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
-            // Main Arabic text
+            // Main Arabic text (smart scannable preview for very long duas inside lists)
+            val isLongInList = onCardClick != null && item.arabicText.length > 340
+            val dynamicCardFont = if (item.arabicText.length > 260) 16.5f else 18f
             Text(
                 text = item.arabicText,
-                fontSize = (18 * fontSizeMultiplier).sp,
-                lineHeight = (30 * fontSizeMultiplier).sp,
+                fontSize = (dynamicCardFont * fontSizeMultiplier).sp,
+                lineHeight = (dynamicCardFont * 1.72f * fontSizeMultiplier).sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Right,
+                maxLines = if (isLongInList) 6 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (isLongInList) {
+                Spacer(modifier = Modifier.height(ZikriSpacing.xs))
+                Text(
+                    text = "اضغط لقراءة الدعاء كاملًا ←",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             // Benefit / Explanation preview
             item.benefit?.let { benefit ->

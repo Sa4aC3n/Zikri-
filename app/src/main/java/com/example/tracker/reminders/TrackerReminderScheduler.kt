@@ -16,6 +16,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.core.notifications.DhikrNotificationSoundCatalog
 import com.example.core.notifications.DhikrNotificationTone
+import com.example.core.notifications.SmartNotificationSoundEngine
 import com.example.tracker.domain.TrackerCalendarHelper
 import com.example.tracker.domain.TrackerSettings
 import java.time.LocalDate
@@ -45,6 +46,7 @@ class TrackerReminderScheduler(
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
             runCatching { manager.deleteNotificationChannel(CHANNEL_ID) }
+            SmartNotificationSoundEngine.ensureChannelGroup(appContext)
             val channelId = channelIdFor(tone)
             val existing = manager.getNotificationChannel(channelId)
             if (existing == null) {
@@ -53,6 +55,7 @@ class TrackerReminderScheduler(
                     "تذكيرات محاسبتي اليومية • ${tone.titleAr}",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
+                    group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                     description = "تذكيرات اختيارية ولطيفة لمتابعة سجل محاسبتي اليومية بنغمة الذكر الصوتي."
                     enableVibration(true)
                     setSound(
@@ -61,6 +64,19 @@ class TrackerReminderScheduler(
                     )
                 }
                 manager.createNotificationChannel(channel)
+            }
+            if (manager.getNotificationChannel(CHANNEL_TRACKER_SILENT) == null) {
+                val silentChannel = NotificationChannel(
+                    CHANNEL_TRACKER_SILENT,
+                    "تذكيرات محاسبتي اليومية (صامت)",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
+                    description = "تذكيرات مرئية صامتة لمتابعة محاسبتي اليومية دون صوت."
+                    enableVibration(false)
+                    setSound(null, null)
+                }
+                manager.createNotificationChannel(silentChannel)
             }
         }
     }
@@ -153,7 +169,16 @@ class TrackerReminderScheduler(
         useExact: Boolean
     ) {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pendingIntent = buildAlarmPendingIntent(type, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+        val boundTone = SmartNotificationSoundEngine.selectNextTone(
+            context = appContext,
+            channelIdBuilder = ::channelIdFor
+        )
+        ensureNotificationChannel(boundTone)
+        val pendingIntent = buildAlarmPendingIntent(
+            type = type,
+            flags = PendingIntent.FLAG_UPDATE_CURRENT,
+            boundToneId = boundTone.id
+        ) ?: return
 
         try {
             if (useExact) {
@@ -204,16 +229,23 @@ class TrackerReminderScheduler(
      */
     fun deliverScheduledReminder(
         type: TrackerReminderType,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(),
+        scheduledToneId: String? = null
     ): Boolean {
         if (!hasNotificationPermission()) return false
         if (hasDeliveredOnDate(type, today)) return false
 
-        ensureNotificationChannel()
+        val activeTone = SmartNotificationSoundEngine.resolveBoundOrSelectNext(
+            context = appContext,
+            boundToneId = scheduledToneId,
+            channelIdBuilder = ::channelIdFor
+        )
+        ensureNotificationChannel(activeTone)
         val posted = postNotification(
             notificationId = type.notificationId,
             title = type.notificationTitleAr,
-            body = type.notificationBodyAr
+            body = type.notificationBodyAr,
+            activeTone = activeTone
         )
         if (posted) {
             markDeliveredOnDate(type, today)
@@ -223,22 +255,28 @@ class TrackerReminderScheduler(
 
     /**
      * Sends an immediate test notification (distinct ID 5199, does not alter daily deduplication).
-     * Returns true ONLY if permission is granted and notification was dispatched.
+     * Picks next tone via Smart Shuffle Engine so repeated tests play distinct tones.
      */
     fun sendTestNotification(type: TrackerReminderType = TrackerReminderType.DAILY_REVIEW): Boolean {
         if (!hasNotificationPermission()) return false
-        ensureNotificationChannel()
+        val activeTone = SmartNotificationSoundEngine.selectNextTone(
+            context = appContext,
+            channelIdBuilder = ::channelIdFor
+        )
+        ensureNotificationChannel(activeTone)
         return postNotification(
             notificationId = TEST_NOTIFICATION_ID,
             title = "${type.notificationTitleAr} (تجربة)",
-            body = type.notificationBodyAr
+            body = type.notificationBodyAr,
+            activeTone = activeTone
         )
     }
 
     private fun postNotification(
         notificationId: Int,
         title: String,
-        body: String
+        body: String,
+        activeTone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
     ): Boolean {
         if (!hasNotificationPermission()) return false
         val openTrackerIntent = Intent(appContext, MainActivity::class.java).apply {
@@ -252,17 +290,23 @@ class TrackerReminderScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
-        val notification = NotificationCompat.Builder(appContext, channelIdFor(activeTone))
+        val soundEnabled = SmartNotificationSoundEngine.getSettings(appContext).soundEnabled
+        val channelId = if (soundEnabled) channelIdFor(activeTone) else CHANNEL_TRACKER_SILENT
+        val builder = NotificationCompat.Builder(appContext, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
+            .setSilent(!soundEnabled)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
-            .build()
+
+        if (soundEnabled) {
+            builder.setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
+        }
+
+        val notification = builder.build()
 
         return try {
             NotificationManagerCompat.from(appContext).notify(notificationId, notification)
@@ -274,11 +318,15 @@ class TrackerReminderScheduler(
 
     fun buildAlarmPendingIntent(
         type: TrackerReminderType,
-        flags: Int
+        flags: Int,
+        boundToneId: String? = null
     ): PendingIntent? {
         val intent = Intent(appContext, TrackerReminderReceiver::class.java).apply {
             action = ACTION_FIRE_TRACKER_REMINDER
             putExtra(EXTRA_REMINDER_TYPE, type.name)
+            if (!boundToneId.isNullOrBlank()) {
+                putExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID, boundToneId)
+            }
         }
         return PendingIntent.getBroadcast(
             appContext,
@@ -292,6 +340,7 @@ class TrackerReminderScheduler(
 
     companion object {
         const val CHANNEL_ID = "zikri_tracker_reminders_v1"
+        const val CHANNEL_TRACKER_SILENT = "zikri_tracker_reminders_silent_v2"
 
         fun channelIdFor(tone: DhikrNotificationTone): String =
             "zikri_tracker_reminders_v2_${tone.channelSuffix}"

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.example.core.AppContainer
 import com.example.core.ZikriApplication
+import com.example.core.notifications.SmartNotificationSoundEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,12 +29,13 @@ class TrackerReminderReceiver : BroadcastReceiver() {
                 val type = TrackerReminderType.fromName(
                     intent.getStringExtra(TrackerReminderScheduler.EXTRA_REMINDER_TYPE)
                 ) ?: return
+                val boundToneId = intent.getStringExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID)
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
                         val settings = container.trackerRepository.getSettings()
                         if (type.isEnabledIn(settings)) {
-                            scheduler.deliverScheduledReminder(type)
+                            scheduler.deliverScheduledReminder(type, scheduledToneId = boundToneId)
                             scheduler.scheduleNextDayForType(type, type.timeIn(settings))
                         } else {
                             scheduler.cancelReminder(type)

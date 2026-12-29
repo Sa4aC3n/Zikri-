@@ -18,6 +18,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.core.notifications.DhikrNotificationSoundCatalog
 import com.example.core.notifications.DhikrNotificationTone
+import com.example.core.notifications.SmartNotificationSoundEngine
 import com.example.prayer.data.PrayerNotificationRepository
 import com.example.prayer.domain.ArabicPrayerFormatter
 import com.example.prayer.domain.PrayerAlarmKind
@@ -63,6 +64,7 @@ class PrayerNotificationScheduler(
         LEGACY_V1_CHANNELS.forEach { legacyId ->
             runCatching { manager.deleteNotificationChannel(legacyId) }
         }
+        SmartNotificationSoundEngine.ensureChannelGroup(appContext)
 
         val dhikrSoundUri = DhikrNotificationSoundCatalog.soundUriFor(appContext, tone)
         val soundAttrs = DhikrNotificationSoundCatalog.notificationAudioAttributes()
@@ -73,6 +75,7 @@ class PrayerNotificationScheduler(
                 "مواقيت الصلاة • ${tone.titleAr} (صوت واهتزاز)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "إشعارات دخول أوقات الصلوات الخمس بنغمة الذكر الصوتي مع الاهتزاز"
                 enableVibration(true)
                 setSound(dhikrSoundUri, soundAttrs)
@@ -82,6 +85,7 @@ class PrayerNotificationScheduler(
                 "مواقيت الصلاة • ${tone.titleAr} (صوت فقط)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "إشعارات دخول أوقات الصلوات الخمس بنغمة الذكر الصوتي دون اهتزاز"
                 enableVibration(false)
                 setSound(dhikrSoundUri, soundAttrs)
@@ -91,6 +95,7 @@ class PrayerNotificationScheduler(
                 "مواقيت الصلاة • ${tone.titleAr} (هادئ)",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "تنبيه هادئ بنغمة الذكر الصوتي عند دخول وقت الصلاة"
                 enableVibration(true)
                 setSound(dhikrSoundUri, soundAttrs)
@@ -100,6 +105,7 @@ class PrayerNotificationScheduler(
                 "مواقيت الصلاة (صامت)",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "إشعار مرئي صامت لدخول وقت الصلاة دون صوت أو اهتزاز"
                 enableVibration(false)
                 setSound(null, null)
@@ -109,6 +115,7 @@ class PrayerNotificationScheduler(
                 "تذكير ما قبل الصلاة • ${tone.titleAr}",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "تذكير اختياري قبل دخول وقت الصلاة بنغمة الذكر الصوتي"
                 enableVibration(true)
                 setSound(dhikrSoundUri, soundAttrs)
@@ -274,11 +281,18 @@ class PrayerNotificationScheduler(
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         if (alarmManager != null) {
             upcoming.forEach { alarm ->
+                // Bind distinct tone & channel at schedule time via Smart Shuffle Engine
+                val boundTone = SmartNotificationSoundEngine.selectNextTone(
+                    context = appContext,
+                    channelIdBuilder = ::soundVibrateChannelId
+                )
+                ensureNotificationChannels(boundTone)
                 val intent = Intent(appContext, PrayerAlarmReceiver::class.java).apply {
                     action = ACTION_FIRE_SUNNAH_ALARM
                     putExtra(EXTRA_SUNNAH_SLOT, alarm.slot.id)
                     putExtra(EXTRA_DEDUP_KEY, alarm.dedupKey)
                     putExtra(EXTRA_DATE_STRING, alarm.dateString)
+                    putExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID, boundTone.id)
                 }
                 val pi = PendingIntent.getBroadcast(
                     appContext,
@@ -331,12 +345,19 @@ class PrayerNotificationScheduler(
         dateString: String,
         cityNameAr: String,
         sunnahSettings: SunnahReminderSettings,
-        notificationRepository: PrayerNotificationRepository
+        notificationRepository: PrayerNotificationRepository,
+        scheduledToneId: String? = null
     ): Boolean {
         if (!hasNotificationPermission()) return false
         if (notificationRepository.hasDelivered(dedupKey)) return false
 
-        ensureNotificationChannels()
+        val soundSettings = SmartNotificationSoundEngine.getSettings(appContext)
+        val activeTone = SmartNotificationSoundEngine.resolveBoundOrSelectNext(
+            context = appContext,
+            boundToneId = scheduledToneId,
+            channelIdBuilder = ::soundVibrateChannelId
+        )
+        ensureNotificationChannels(activeTone)
 
         val content = VerifiedPrayerContentCatalog.selectNextVerifiedSunnahContent(slot = slot)
         val recorded = notificationRepository.recordDeliveryIfNew(
@@ -350,6 +371,7 @@ class PrayerNotificationScheduler(
 
         val soundMode = sunnahSettings.soundModeFor(slot)
         val vibrate = sunnahSettings.vibrateFor(slot)
+        val isSilent = soundMode == PrayerSoundMode.SILENT || !soundSettings.soundEnabled
         val citySuffix = if (cityNameAr.isNotBlank()) " • $cityNameAr" else ""
         val title = "${slot.titleAr}$citySuffix"
         val body = if (content != null) {
@@ -357,11 +379,10 @@ class PrayerNotificationScheduler(
         } else {
             "تذكير لطيف بأداء ${slot.titleAr}."
         }
-        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
-        val channelId = when (soundMode) {
-            PrayerSoundMode.SILENT -> CHANNEL_PRAYER_SILENT
-            PrayerSoundMode.SOFT_TONE -> softChannelId(activeTone)
-            PrayerSoundMode.DEFAULT_SOUND -> if (vibrate) soundVibrateChannelId(activeTone) else soundOnlyChannelId(activeTone)
+        val channelId = when {
+            isSilent -> CHANNEL_PRAYER_SILENT
+            soundMode == PrayerSoundMode.SOFT_TONE -> softChannelId(activeTone)
+            else -> if (vibrate) soundVibrateChannelId(activeTone) else soundOnlyChannelId(activeTone)
         }
         val targetRoute = if (content != null) {
             "prayer_content_detail/${content.id}?prayer=SUNNAH"
@@ -375,13 +396,20 @@ class PrayerNotificationScheduler(
             title = title,
             body = body,
             targetRoute = targetRoute,
-            silent = soundMode == PrayerSoundMode.SILENT,
-            vibrate = vibrate && soundMode != PrayerSoundMode.SILENT
+            silent = isSilent,
+            vibrate = vibrate && !isSilent,
+            activeTone = activeTone
         )
     }
 
     private fun scheduleAlarm(alarm: ScheduledPrayerAlarm, useExact: Boolean) {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        // Bind distinct tone & pre-create its Android 8+ channel at schedule time
+        val boundTone = SmartNotificationSoundEngine.selectNextTone(
+            context = appContext,
+            channelIdBuilder = ::soundVibrateChannelId
+        )
+        ensureNotificationChannels(boundTone)
         val intent = Intent(appContext, PrayerAlarmReceiver::class.java).apply {
             action = ACTION_FIRE_PRAYER_ALARM
             putExtra(EXTRA_PRAYER_TYPE, alarm.prayerType.name)
@@ -390,6 +418,7 @@ class PrayerNotificationScheduler(
             putExtra(EXTRA_DATE_STRING, alarm.prayerDateString)
             putExtra(EXTRA_PRE_MINUTES, alarm.preReminderMinutes)
             putExtra(EXTRA_PRAYER_TIME_FORMATTED, ArabicPrayerFormatter.formatTime12HourAr(alarm.triggerTime))
+            putExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID, boundTone.id)
         }
         val pi = PendingIntent.getBroadcast(
             appContext,
@@ -456,7 +485,8 @@ class PrayerNotificationScheduler(
         preReminderMinutes: Int,
         cityNameAr: String,
         config: PrayerNotificationConfig,
-        notificationRepository: PrayerNotificationRepository
+        notificationRepository: PrayerNotificationRepository,
+        scheduledToneId: String? = null
     ): Boolean {
         if (!hasNotificationPermission()) return false
         if (!config.enabled) return false
@@ -464,7 +494,13 @@ class PrayerNotificationScheduler(
         if (kind == PrayerAlarmKind.PRE_REMINDER && config.preReminderMinutes <= 0) return false
         if (notificationRepository.hasDelivered(dedupKey)) return false
 
-        ensureNotificationChannels()
+        val soundSettings = SmartNotificationSoundEngine.getSettings(appContext)
+        val activeTone = SmartNotificationSoundEngine.resolveBoundOrSelectNext(
+            context = appContext,
+            boundToneId = scheduledToneId,
+            channelIdBuilder = { resolveChannelId(kind, config, it) }
+        )
+        ensureNotificationChannels(activeTone)
 
         val content: VerifiedPrayerContent? = if (kind == PrayerAlarmKind.AT_TIME) {
             notificationRepository.selectNextVerifiedContent(prayerType, config.contentPreference)
@@ -485,9 +521,10 @@ class PrayerNotificationScheduler(
         )
         if (!recordedNew) return false
 
+        val isSilent = config.soundMode == PrayerSoundMode.SILENT || !soundSettings.soundEnabled
         val title = buildNotificationTitle(prayerType, kind, preReminderMinutes, cityNameAr)
         val body = buildNotificationBody(prayerType, kind, preReminderMinutes, content)
-        val channelId = resolveChannelId(kind, config)
+        val channelId = if (isSilent) CHANNEL_PRAYER_SILENT else resolveChannelId(kind, config, activeTone)
         val targetRoute = buildTapRoute(prayerType, content)
 
         return postPrayerNotification(
@@ -496,14 +533,16 @@ class PrayerNotificationScheduler(
             title = title,
             body = body,
             targetRoute = targetRoute,
-            silent = config.soundMode == PrayerSoundMode.SILENT,
-            vibrate = config.vibrate && config.soundMode != PrayerSoundMode.SILENT
+            silent = isSilent,
+            vibrate = config.vibrate && !isSilent,
+            activeTone = activeTone
         )
     }
 
     /**
      * Sends an immediate test prayer notification with verified content (separate ID 6399;
-     * does NOT pollute deduplication logs). Tapping opens the verified content detail page!
+     * does NOT pollute deduplication logs). Uses Smart Shuffle Engine so consecutive tests
+     * play distinct bundled tones!
      */
     fun sendTestPrayerNotification(
         prayerType: PrayerType = PrayerType.FAJR,
@@ -511,7 +550,12 @@ class PrayerNotificationScheduler(
         cityNameAr: String = ""
     ): Boolean {
         if (!hasNotificationPermission()) return false
-        ensureNotificationChannels()
+        val soundSettings = SmartNotificationSoundEngine.getSettings(appContext)
+        val activeTone = SmartNotificationSoundEngine.selectNextTone(
+            context = appContext,
+            channelIdBuilder = { resolveChannelId(PrayerAlarmKind.AT_TIME, config, it) }
+        )
+        ensureNotificationChannels(activeTone)
 
         val sampleContent = VerifiedPrayerContentCatalog.selectNextVerifiedContent(
             prayerType = prayerType,
@@ -522,9 +566,10 @@ class PrayerNotificationScheduler(
             },
             recentContentIds = emptyList()
         )
+        val isSilent = config.soundMode == PrayerSoundMode.SILENT || !soundSettings.soundEnabled
         val title = "${buildNotificationTitle(prayerType, PrayerAlarmKind.AT_TIME, 0, cityNameAr)} (تجربة)"
         val body = buildNotificationBody(prayerType, PrayerAlarmKind.AT_TIME, 0, sampleContent)
-        val channelId = resolveChannelId(PrayerAlarmKind.AT_TIME, config)
+        val channelId = if (isSilent) CHANNEL_PRAYER_SILENT else resolveChannelId(PrayerAlarmKind.AT_TIME, config, activeTone)
         val targetRoute = buildTapRoute(prayerType, sampleContent)
 
         return postPrayerNotification(
@@ -533,8 +578,9 @@ class PrayerNotificationScheduler(
             title = title,
             body = body,
             targetRoute = targetRoute,
-            silent = config.soundMode == PrayerSoundMode.SILENT,
-            vibrate = config.vibrate && config.soundMode != PrayerSoundMode.SILENT
+            silent = isSilent,
+            vibrate = config.vibrate && !isSilent,
+            activeTone = activeTone
         )
     }
 
@@ -545,7 +591,8 @@ class PrayerNotificationScheduler(
         body: String,
         targetRoute: String,
         silent: Boolean,
-        vibrate: Boolean
+        vibrate: Boolean,
+        activeTone: DhikrNotificationTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
     ): Boolean {
         if (!hasNotificationPermission()) return false
 
@@ -572,7 +619,6 @@ class PrayerNotificationScheduler(
             .setContentIntent(contentIntent)
 
         if (!silent) {
-            val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
             builder.setSound(DhikrNotificationSoundCatalog.soundUriFor(appContext, activeTone))
         }
 

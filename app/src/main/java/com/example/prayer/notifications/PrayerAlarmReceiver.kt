@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.example.core.AppContainer
 import com.example.core.ZikriApplication
+import com.example.core.notifications.SmartNotificationSoundEngine
 import com.example.fasting.domain.FastingReminderTiming
 import com.example.fasting.notifications.FastingReminderScheduler
 import com.example.prayer.domain.PrayerAlarmKind
@@ -42,6 +43,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 val dateString = intent.getStringExtra(PrayerNotificationScheduler.EXTRA_DATE_STRING)
                     ?: ""
                 val preMinutes = intent.getIntExtra(PrayerNotificationScheduler.EXTRA_PRE_MINUTES, 0)
+                val boundToneId = intent.getStringExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID)
 
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -58,7 +60,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                                 preReminderMinutes = preMinutes,
                                 cityNameAr = settings.cityNameAr,
                                 config = config,
-                                notificationRepository = container.prayerNotificationRepository
+                                notificationRepository = container.prayerNotificationRepository,
+                                scheduledToneId = boundToneId
                             )
                             // Re-sync so tomorrow's alarm for this prayer is immediately scheduled
                             scheduler.syncAllPrayerAlarms(settings, configs)
@@ -79,6 +82,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     ?: return
                 val dateString = intent.getStringExtra(PrayerNotificationScheduler.EXTRA_DATE_STRING)
                     ?: ""
+                val boundToneId = intent.getStringExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID)
 
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -92,7 +96,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                                 dateString = dateString,
                                 cityNameAr = prayerSettings.cityNameAr,
                                 sunnahSettings = sunnahSettings,
-                                notificationRepository = container.prayerNotificationRepository
+                                notificationRepository = container.prayerNotificationRepository,
+                                scheduledToneId = boundToneId
                             )
                             scheduler.syncAllSunnahAlarms(prayerSettings, sunnahSettings)
                         } else {
@@ -112,6 +117,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 val body = intent.getStringExtra(FastingReminderScheduler.EXTRA_FASTING_BODY) ?: return
                 val dedupKey = intent.getStringExtra(FastingReminderScheduler.EXTRA_FASTING_DEDUP_KEY) ?: return
                 val dateString = intent.getStringExtra(FastingReminderScheduler.EXTRA_FASTING_DATE_STRING) ?: ""
+                val boundToneId = intent.getStringExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID)
 
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -125,7 +131,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                             dedupKey = dedupKey,
                             dateString = dateString,
                             fastingSettings = fastingSettings,
-                            notificationRepository = container.prayerNotificationRepository
+                            notificationRepository = container.prayerNotificationRepository,
+                            scheduledToneId = boundToneId
                         )
                         container.fastingReminderScheduler.syncFastingReminders(fastingSettings, prayerSettings)
                     } finally {

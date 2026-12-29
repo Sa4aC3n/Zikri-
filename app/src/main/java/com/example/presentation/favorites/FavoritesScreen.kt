@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.presentation.components.DhikrCard
+import com.example.ui.designsystem.ZikriAdaptiveContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,22 +121,28 @@ fun FavoritesScreen(
                     }
                 }
             } else {
-                LazyColumn(
+                ZikriAdaptiveContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
-                        .background(MaterialTheme.colorScheme.background),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
-                    items(uiState.favorites, key = { it.id }) { item ->
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                            DhikrCard(
-                                item = item,
-                                fontSizeMultiplier = fontScale,
-                                onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) },
-                                onIncrementCounter = { viewModel.incrementCounter(item) }
-                            )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
+                    ) {
+                        items(uiState.favorites, key = { it.id }) { item ->
+                            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                                DhikrCard(
+                                    item = item,
+                                    fontSizeMultiplier = fontScale,
+                                    onCardClick = { onDhikrClick(item.id) },
+                                    onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                    onIncrementCounter = { viewModel.incrementCounter(item) }
+                                )
+                            }
                         }
                     }
                 }

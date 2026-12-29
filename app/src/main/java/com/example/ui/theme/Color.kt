@@ -88,25 +88,25 @@ val TurquoiseSecondaryDark = Color(0xFF67E8F9)
 val TurquoiseGlowDark = Color(0xFF22D3EE)         // Luminescent Turquoise Glow
 
 // ==========================================
-// Base Surface & Background Neutrals
+// Base Surface & Background Neutrals (Calm Off-White & Soft Deep Slate)
 // ==========================================
-val BackgroundLight = Color(0xFFFAFAFB)
+val BackgroundLight = Color(0xFFF6FAF8)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFF1F5F9)
+val SurfaceVariantLight = Color(0xFFEEF4F2)
 val OnBackgroundLight = Color(0xFF0F172A)
 val OnSurfaceLight = Color(0xFF0F172A)
 val OnSurfaceVariantLight = Color(0xFF475569)
-val OutlineLight = Color(0xFFE2E8F0)
-val OutlineVariantLight = Color(0xFFF1F5F9)
+val OutlineLight = Color(0xFFDCE6E3)
+val OutlineVariantLight = Color(0xFFECF2F0)
 
-val BackgroundDark = Color(0xFF090D14)
-val SurfaceDark = Color(0xFF111724)
-val SurfaceVariantDark = Color(0xFF1B2334)
-val OnBackgroundDark = Color(0xFFF8FAFC)
-val OnSurfaceDark = Color(0xFFF8FAFC)
+val BackgroundDark = Color(0xFF0B111A)
+val SurfaceDark = Color(0xFF121A27)
+val SurfaceVariantDark = Color(0xFF1A2538)
+val OnBackgroundDark = Color(0xFFF1F5F9)
+val OnSurfaceDark = Color(0xFFF1F5F9)
 val OnSurfaceVariantDark = Color(0xFF94A3B8)
-val OutlineDark = Color(0xFF263248)
-val OutlineVariantDark = Color(0xFF1A2234)
+val OutlineDark = Color(0xFF28354B)
+val OutlineVariantDark = Color(0xFF1C2638)
 
 // ==========================================
 // Verification & Authenticity Badges

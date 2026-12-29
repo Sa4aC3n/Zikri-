@@ -76,7 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "zikri_verified_database.db"
                 )
                     .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
-                    .addCallback(DatabaseCallback(scope))
+                    .addCallback(DatabaseCallback(context.applicationContext, scope))
                     .build()
                 INSTANCE = instance
                 instance
@@ -84,6 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private class DatabaseCallback(
+            private val appContext: Context,
             private val scope: CoroutineScope
         ) : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -104,8 +105,13 @@ abstract class AppDatabase : RoomDatabase() {
                     scope.launch(Dispatchers.IO) {
                         val currentCount = database.dhikrDao().getCount()
                         val initialItems = PrepopulatedData.getInitialDhikrItems()
-                        if (currentCount < initialItems.size) {
+                        val extraItems = CuratedDuasAssetLoader.loadExtraDhikrItems(appContext)
+                        val expectedTotal = initialItems.size + extraItems.size
+                        if (currentCount < expectedTotal) {
                             database.dhikrDao().insertMissing(initialItems)
+                            if (extraItems.isNotEmpty()) {
+                                database.dhikrDao().insertMissing(extraItems)
+                            }
                         }
                         seedDefaultTrackerCatalog(database.trackerDao())
                         seedDefaultPrayerNotifications(database.prayerNotificationDao())
@@ -117,6 +123,10 @@ abstract class AppDatabase : RoomDatabase() {
             suspend fun populateInitialData(dhikrDao: DhikrDao) {
                 val items = PrepopulatedData.getInitialDhikrItems()
                 dhikrDao.insertAll(items)
+                val extraItems = CuratedDuasAssetLoader.loadExtraDhikrItems(appContext)
+                if (extraItems.isNotEmpty()) {
+                    dhikrDao.insertMissing(extraItems)
+                }
             }
 
             suspend fun seedDefaultTrackerCatalog(trackerDao: TrackerDao) {

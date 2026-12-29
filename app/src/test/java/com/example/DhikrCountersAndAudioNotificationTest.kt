@@ -171,8 +171,8 @@ class DhikrCountersAndAudioNotificationTest {
 
     @Test
     fun `bundled compressed dhikr audio files resolve and configure all notification channels`() {
-        // 1. All 8 compressed MP3 resources (3 original + 5 newly bundled) exist in res/raw and are compact (< 70 KB each)
-        assertEquals("Expected all 8 compressed dhikr notification tones", 8, DhikrNotificationTone.entries.size)
+        // 1. All 12 compressed MP3 resources (8 dhikr voices + 4 calm acoustic chimes) exist in res/raw and are compact (< 70 KB each)
+        assertEquals("Expected all 12 bundled notification tones", 12, DhikrNotificationTone.entries.size)
         DhikrNotificationTone.entries.forEach { tone ->
             val bytes = app.resources.openRawResource(tone.rawResId).use { it.readBytes() }
             assertTrue("Tone ${tone.id} must be non-empty", bytes.isNotEmpty())

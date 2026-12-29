@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.model.UserStats
 import com.example.presentation.home.HomeViewModel
+import com.example.ui.designsystem.ZikriAdaptiveContainer
 import com.example.ui.theme.AccentCoral
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.BadgeSahihBg
@@ -86,13 +87,18 @@ fun StatsScreen(
             },
             modifier = modifier.testTag("stats_screen")
         ) { paddingValues ->
-            LazyColumn(
+            ZikriAdaptiveContainer(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
                 // Streak Hero Banner
                 item {
                     Card(
@@ -309,6 +315,7 @@ fun StatsScreen(
                 }
 
                 item { Spacer(modifier = Modifier.height(80.dp)) }
+            }
             }
         }
     }

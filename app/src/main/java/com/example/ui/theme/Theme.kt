@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.designsystem.LocalReducedMotion
+import com.example.ui.designsystem.LocalZikriColors
+import com.example.ui.designsystem.ZikriSemanticColors
+import com.example.ui.designsystem.rememberSystemReducedMotion
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -276,12 +280,33 @@ fun ZikriTheme(
     content: @Composable () -> Unit
 ) {
     val (colorScheme, glowColor) = getPaletteColorSchemes(palette, darkTheme)
+    val reducedMotion = rememberSystemReducedMotion(isLowRamDevice)
+    val semanticColors = ZikriSemanticColors(
+        primary = colorScheme.primary,
+        secondary = colorScheme.secondary,
+        accent = if (darkTheme) Color(0xFF38BDF8) else Color(0xFF0284C7),
+        background = colorScheme.background,
+        surface = colorScheme.surface,
+        cardBackground = colorScheme.surface,
+        cardGlassTint = colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.06f),
+        primaryText = colorScheme.onSurface,
+        secondaryText = colorScheme.onSurfaceVariant,
+        border = colorScheme.outline,
+        success = if (darkTheme) Color(0xFF34D399) else Color(0xFF059669),
+        successContainer = if (darkTheme) Color(0xFF064E3B) else Color(0xFFD1FAE5),
+        warning = if (darkTheme) Color(0xFFFBBF24) else Color(0xFFD97706),
+        warningContainer = if (darkTheme) Color(0xFF451A03) else Color(0xFFFEF3C7),
+        error = if (darkTheme) Color(0xFFF87171) else Color(0xFFDC2626),
+        errorContainer = if (darkTheme) Color(0xFF450A0A) else Color(0xFFFEE2E2)
+    )
 
     CompositionLocalProvider(
-        LocalGlowingEnabled provides isGlowing,
+        LocalGlowingEnabled provides (isGlowing && !reducedMotion),
         LocalGlowColor provides glowColor,
         LocalPaletteName provides palette,
-        LocalIsLowRamDevice provides isLowRamDevice
+        LocalIsLowRamDevice provides isLowRamDevice,
+        LocalReducedMotion provides reducedMotion,
+        LocalZikriColors provides semanticColors
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

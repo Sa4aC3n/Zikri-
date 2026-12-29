@@ -40,12 +40,15 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Verified
@@ -98,9 +101,13 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.core.notifications.DhikrNotificationSoundCatalog
 import com.example.core.notifications.DhikrNotificationTone
+import com.example.core.notifications.SmartNotificationSoundEngine
+import com.example.core.notifications.SoundSelectionMode
 import com.example.fasting.notifications.FastingReminderScheduler
 import com.example.prayer.notifications.PrayerNotificationScheduler
 import com.example.tracker.reminders.TrackerReminderScheduler
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.rememberZikriLayoutMetrics
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.EmeraldPrimaryLight
 import com.example.ui.theme.GoldPrimaryLight
@@ -146,11 +153,19 @@ fun SettingsScreen(
     val isGlowingEnabled by viewModel.isGlowingEnabled.collectAsStateWithLifecycle()
     val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
     val isVibrationEnabled by viewModel.isVibrationEnabled.collectAsStateWithLifecycle()
+    val isNotificationSoundEnabled by viewModel.isNotificationSoundEnabled.collectAsStateWithLifecycle()
+    val soundModeId by viewModel.notificationSoundMode.collectAsStateWithLifecycle()
+    val soundMode = remember(soundModeId) { SoundSelectionMode.fromId(soundModeId) }
+    val avoidImmediateToneRepeat by viewModel.avoidImmediateToneRepeat.collectAsStateWithLifecycle()
     val selectedToneId by viewModel.notificationTone.collectAsStateWithLifecycle()
     val selectedTone = remember(selectedToneId) { DhikrNotificationTone.fromId(selectedToneId) }
 
     val currentGlowColor = LocalGlowColor.current
     val context = LocalContext.current
+    val layoutMetrics = rememberZikriLayoutMetrics()
+    var lastTestedToneTitle by remember {
+        mutableStateOf(SmartNotificationSoundEngine.getSettings(context).lastUsedTone?.titleAr)
+    }
 
     DisposableEffect(Unit) {
         onDispose { DhikrNotificationSoundCatalog.stopPreview() }
@@ -180,14 +195,20 @@ fun SettingsScreen(
             },
             modifier = modifier.testTag("settings_screen")
         ) { paddingValues ->
-            LazyColumn(
+            ZikriAdaptiveContainer(
+                metrics = layoutMetrics,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .background(MaterialTheme.colorScheme.background)
-                    .testTag("settings_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .testTag("settings_list"),
+                    contentPadding = PaddingValues(horizontal = layoutMetrics.horizontalPadding, vertical = 12.dp)
+                ) {
                 // 1. Spiritual Themes & Glowing Aura (Compact, easy-to-pick layout)
                 item {
                     SettingsSectionTitle(title = "المظهر والألوان الروحانية 🎨")
@@ -467,11 +488,61 @@ fun SettingsScreen(
 
                 item { Spacer(modifier = Modifier.height(18.dp)) }
 
-                // 3. Interactions & Feedback
+                // 3.0 Haptic Feedback Card (compact separate card)
                 item {
-                    SettingsSectionTitle(title = "التنبيه والاهتزاز اللمسي 📳")
                     Card(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .spiritualGlowBorder(
+                                isGlowing = isGlowingEnabled,
+                                glowColor = currentGlowColor,
+                                baseOutline = MaterialTheme.colorScheme.outline
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Vibration,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(text = "الاهتزاز التفاعلي اللمسي 📳", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "نبضة لمسية مريحة مع كل تسبيحة وإتمام الورد",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = isVibrationEnabled,
+                                onCheckedChange = viewModel::setVibrationEnabled
+                            )
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(14.dp)) }
+
+                // 3. Dedicated Smart Notification Sounds Section
+                item {
+                    SettingsSectionTitle(title = "إعدادات أصوات الإشعارات 🔊")
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier
@@ -481,118 +552,262 @@ fun SettingsScreen(
                                 glowColor = currentGlowColor,
                                 baseOutline = MaterialTheme.colorScheme.outline
                             )
+                            .testTag("settings_sound_section_card")
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            // 3.1 Enable / Disable Notification Sounds Master Toggle
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Icon(
-                                        imageVector = Icons.Default.Vibration,
+                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column {
-                                        Text(text = "الاهتزاز التفاعلي اللمسي", fontWeight = FontWeight.Bold)
                                         Text(
-                                            text = "نبضة لمسية مريحة مع كل تسبيحة وعند إتمام الورد",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = "أصوات الإشعارات (${DhikrNotificationTone.entries.size} نغمة مدمجة)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "يحترم الصامت وعدم الإزعاج ويعمل دون إنترنت",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
                                 Switch(
-                                    checked = isVibrationEnabled,
-                                    onCheckedChange = viewModel::setVibrationEnabled
+                                    checked = isNotificationSoundEnabled,
+                                    onCheckedChange = viewModel::setNotificationSoundEnabled,
+                                    modifier = Modifier.testTag("settings_sound_enabled_switch")
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                            Spacer(modifier = Modifier.height(14.dp))
+                            if (isNotificationSoundEnabled) {
+                                Spacer(modifier = Modifier.height(10.dp))
 
-                            // Bundled Compressed Dhikr Notification Tone Selector
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = "نغمة الإشعارات بالذكر الصوتي 🔊",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
+                                // 3.2 Selection Mode: Smart Random vs Fixed Tone
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ThemeModeTile(
+                                        title = "عشوائي ذكي",
+                                        icon = Icons.Default.Shuffle,
+                                        selected = soundMode == SoundSelectionMode.SMART_RANDOM,
+                                        onClick = { viewModel.setNotificationSoundMode(SoundSelectionMode.SMART_RANDOM) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("settings_sound_mode_SMART_RANDOM")
                                     )
+                                    ThemeModeTile(
+                                        title = "نغمة ثابتة",
+                                        icon = Icons.Default.MusicNote,
+                                        selected = soundMode == SoundSelectionMode.FIXED,
+                                        onClick = { viewModel.setNotificationSoundMode(SoundSelectionMode.FIXED) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("settings_sound_mode_FIXED")
+                                    )
+                                }
+
+                                // 3.3 Avoid immediate repeat toggle (in Smart Random mode)
+                                if (soundMode == SoundSelectionMode.SMART_RANDOM) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "عدم تكرار النغمة السابقة",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "توزيع متوازن (Shuffle Bag) يمنع التكرار المباشر",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = avoidImmediateToneRepeat,
+                                            onCheckedChange = viewModel::setAvoidImmediateToneRepeat,
+                                            modifier = Modifier.testTag("settings_avoid_repeat_switch")
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                // 3.4 Test Next Sound & Reset Defaults Action Row
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            val nextTone = SmartNotificationSoundEngine.selectNextTone(context)
+                                            lastTestedToneTitle = nextTone.titleAr
+                                            PrayerNotificationScheduler(context).ensureNotificationChannels(nextTone)
+                                            FastingReminderScheduler(context).ensureNotificationChannel(nextTone)
+                                            TrackerReminderScheduler(context).ensureNotificationChannel(nextTone)
+                                            DhikrNotificationSoundCatalog.playPreview(context, nextTone)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier
+                                            .weight(1.3f)
+                                            .testTag("settings_test_smart_sound_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = if (soundMode == SoundSelectionMode.SMART_RANDOM) "تجربة الصوت الذكي" else "تجربة الصوت",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.resetNotificationSoundDefaults()
+                                            lastTestedToneTitle = null
+                                            DhikrNotificationSoundCatalog.stopPreview()
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier
+                                            .weight(0.9f)
+                                            .testTag("settings_reset_sound_defaults_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Refresh,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "افتراضي",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+
+                                if (!lastTestedToneTitle.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "اختر الذكر المسموع عند إشعارات الصلاة والصيام ومحاسبتي",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "آخر نغمة مُختارة: $lastTestedToneTitle",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.testTag("settings_last_tested_tone_label")
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
+                        }
+                    }
+                }
 
-                            DhikrNotificationTone.entries.forEachIndexed { idx, tone ->
-                                val isSelected = selectedTone == tone
+                // 3.6 Lazy-loaded Bundled 12-Tone Library (8 Dhikr Voices + 4 Calm Chimes)
+                if (isNotificationSoundEnabled) {
+                    item {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        SettingsSectionTitle(title = "مكتبة النغمات المدمجة (${DhikrNotificationTone.entries.size} نغمة محلية) 🎵")
+                    }
+                    items(
+                        count = DhikrNotificationTone.entries.size,
+                        key = { idx -> "tone_row_${DhikrNotificationTone.entries[idx].id}" }
+                    ) { idx ->
+                        val tone = DhikrNotificationTone.entries[idx]
+                        val isSelected = selectedTone == tone && soundMode == SoundSelectionMode.FIXED
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .clickable {
+                                    viewModel.setNotificationSoundMode(SoundSelectionMode.FIXED)
+                                    viewModel.setNotificationTone(tone)
+                                    PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
+                                    FastingReminderScheduler(context).ensureNotificationChannel(tone)
+                                    TrackerReminderScheduler(context).ensureNotificationChannel(tone)
+                                }
+                                .testTag("settings_tone_${tone.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = {
+                                            viewModel.setNotificationSoundMode(SoundSelectionMode.FIXED)
                                             viewModel.setNotificationTone(tone)
                                             PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
                                             FastingReminderScheduler(context).ensureNotificationChannel(tone)
                                             TrackerReminderScheduler(context).ensureNotificationChannel(tone)
                                         }
-                                        .padding(vertical = 6.dp)
-                                        .testTag("settings_tone_${tone.id}"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        RadioButton(
-                                            selected = isSelected,
-                                            onClick = {
-                                                viewModel.setNotificationTone(tone)
-                                                PrayerNotificationScheduler(context).ensureNotificationChannels(tone)
-                                                FastingReminderScheduler(context).ensureNotificationChannel(tone)
-                                                TrackerReminderScheduler(context).ensureNotificationChannel(tone)
-                                            }
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Column {
+                                        Text(
+                                            text = tone.titleAr,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Column {
-                                            Text(
-                                                text = tone.titleAr,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                            )
-                                            Text(
-                                                text = tone.subtitleAr,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = { DhikrNotificationSoundCatalog.playPreview(context, tone) },
-                                        modifier = Modifier.testTag("settings_tone_play_${tone.id}")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "استماع للنغمة",
-                                            tint = MaterialTheme.colorScheme.primary
+                                        Text(
+                                            text = "${tone.category.titleAr} • ${tone.subtitleAr}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                                if (idx < DhikrNotificationTone.entries.lastIndex) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                                IconButton(
+                                    onClick = {
+                                        lastTestedToneTitle = tone.titleAr
+                                        DhikrNotificationSoundCatalog.playPreview(context, tone)
+                                    },
+                                    modifier = Modifier.testTag("settings_tone_play_${tone.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = "معاينة نغمة ${tone.titleAr}",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         }
@@ -1267,6 +1482,7 @@ fun SettingsScreen(
 
                 item { Spacer(modifier = Modifier.height(90.dp)) }
             }
+            }
         }
 
         // ==========================================
@@ -1311,7 +1527,7 @@ fun SettingsScreen(
                 FeatureBulletItem(
                     emoji = "📖",
                     title = "موسوعة أذكار وأدعية موثقة ومصنفة",
-                    desc = "أكثر من 290 ذكرًا ودعاءً موثقًا في 33 تصنيفًا منتقاة بدقة من القرآن الكريم وصحيح البخاري ومسلم والسنن، إضافةً إلى مكتبة إسلامية موثقة ومواقيت الصلاة والصيام ومحاسبتي اليومية."
+                    desc = "أكثر من 2,290 ذكرًا ودعاءً موثقًا ومفهرسًا في 33 تصنيفًا منتقاة من القرآن الكريم وصحيح البخاري ومسلم والسنن وموسوعات الأدعية الجامعة، مع خلو تام من الأحاديث الضعيفة أو الموضوعة."
                 )
 
                 FeatureBulletItem(

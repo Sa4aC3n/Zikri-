@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.notifications.DhikrNotificationTone
+import com.example.core.notifications.SoundSelectionMode
 import com.example.data.repository.PreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,15 @@ class SettingsViewModel(
 
     val isSoundEnabled: StateFlow<Boolean> = preferencesRepository.isSoundEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isNotificationSoundEnabled: StateFlow<Boolean> = preferencesRepository.isNotificationSoundEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val notificationSoundMode: StateFlow<String> = preferencesRepository.notificationSoundMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SoundSelectionMode.SMART_RANDOM.id)
+
+    val avoidImmediateToneRepeat: StateFlow<Boolean> = preferencesRepository.avoidImmediateToneRepeat
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val notificationTone: StateFlow<String> = preferencesRepository.notificationTone
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DhikrNotificationTone.DEFAULT.id)
@@ -71,8 +81,24 @@ class SettingsViewModel(
         viewModelScope.launch { preferencesRepository.setSoundEnabled(enabled) }
     }
 
+    fun setNotificationSoundEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNotificationSoundEnabled(enabled) }
+    }
+
+    fun setNotificationSoundMode(mode: SoundSelectionMode) {
+        viewModelScope.launch { preferencesRepository.setNotificationSoundMode(mode) }
+    }
+
+    fun setAvoidImmediateToneRepeat(avoid: Boolean) {
+        viewModelScope.launch { preferencesRepository.setAvoidImmediateToneRepeat(avoid) }
+    }
+
     fun setNotificationTone(tone: DhikrNotificationTone) {
         viewModelScope.launch { preferencesRepository.setNotificationTone(tone) }
+    }
+
+    fun resetNotificationSoundDefaults() {
+        viewModelScope.launch { preferencesRepository.resetNotificationSoundDefaults() }
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {

@@ -16,6 +16,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.core.notifications.DhikrNotificationSoundCatalog
 import com.example.core.notifications.DhikrNotificationTone
+import com.example.core.notifications.SmartNotificationSoundEngine
 import com.example.fasting.domain.FastingReminderTiming
 import com.example.fasting.domain.FastingSettings
 import com.example.fasting.domain.ScheduledFastingReminder
@@ -47,6 +48,7 @@ class FastingReminderScheduler(
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
         runCatching { manager.deleteNotificationChannel(CHANNEL_FASTING) }
+        SmartNotificationSoundEngine.ensureChannelGroup(appContext)
         val channelId = channelIdFor(tone)
         if (manager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
@@ -54,6 +56,7 @@ class FastingReminderScheduler(
                 "تذكيرات الصيام والسنن • ${tone.titleAr}",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
+                group = SmartNotificationSoundEngine.CHANNEL_GROUP_ID
                 description = "تذكيرات لطيفة بصيام الاثنين والخميس والأيام البيض بنغمة الذكر الصوتي"
                 enableVibration(true)
                 setSound(
@@ -106,6 +109,11 @@ class FastingReminderScheduler(
         val useExact = canScheduleExactAlarms()
 
         upcoming.forEach { reminder ->
+            val boundTone = SmartNotificationSoundEngine.selectNextTone(
+                context = appContext,
+                channelIdBuilder = ::channelIdFor
+            )
+            ensureNotificationChannel(boundTone)
             val intent = Intent(appContext, PrayerAlarmReceiver::class.java).apply {
                 action = ACTION_FIRE_FASTING_REMINDER
                 putExtra(EXTRA_FASTING_TIMING, reminder.timing.id)
@@ -113,6 +121,7 @@ class FastingReminderScheduler(
                 putExtra(EXTRA_FASTING_BODY, reminder.bodyAr)
                 putExtra(EXTRA_FASTING_DEDUP_KEY, reminder.dedupKey)
                 putExtra(EXTRA_FASTING_DATE_STRING, reminder.targetFastingDate.toString())
+                putExtra(SmartNotificationSoundEngine.EXTRA_NOTIFICATION_TONE_ID, boundTone.id)
             }
             val pi = PendingIntent.getBroadcast(
                 appContext,
@@ -166,12 +175,19 @@ class FastingReminderScheduler(
         dedupKey: String,
         dateString: String,
         fastingSettings: FastingSettings,
-        notificationRepository: PrayerNotificationRepository
+        notificationRepository: PrayerNotificationRepository,
+        scheduledToneId: String? = null
     ): Boolean {
         if (!hasNotificationPermission()) return false
         if (notificationRepository.hasDelivered(dedupKey)) return false
 
-        ensureNotificationChannel()
+        val soundSettings = SmartNotificationSoundEngine.getSettings(appContext)
+        val activeTone = SmartNotificationSoundEngine.resolveBoundOrSelectNext(
+            context = appContext,
+            boundToneId = scheduledToneId,
+            channelIdBuilder = ::channelIdFor
+        )
+        ensureNotificationChannel(activeTone)
 
         val recorded = notificationRepository.recordDeliveryIfNew(
             dedupKey = dedupKey,
@@ -182,8 +198,7 @@ class FastingReminderScheduler(
         )
         if (!recorded) return false
 
-        val activeTone = DhikrNotificationSoundCatalog.getSelectedTone(appContext)
-        val silent = fastingSettings.soundMode == PrayerSoundMode.SILENT
+        val silent = fastingSettings.soundMode == PrayerSoundMode.SILENT || !soundSettings.soundEnabled
         val channelId = if (silent) {
             PrayerNotificationScheduler.CHANNEL_PRAYER_SILENT
         } else {

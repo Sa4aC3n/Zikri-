@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.presentation.components.DhikrCard
+import com.example.ui.designsystem.ZikriAdaptiveContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,42 +81,48 @@ fun QuranDuasScreen(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
-                LazyColumn(
+                ZikriAdaptiveContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
-                        .background(MaterialTheme.colorScheme.background),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
-                    // Header Banner
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = "﴿وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ﴾\nأدعية مباركة من القرآن العظيم تشمل طلب المغفرة والهداية والبر والذرية الصالحة.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(16.dp)
-                            )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
+                    ) {
+                        // Header Banner
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = "﴿وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ﴾\nأدعية مباركة من القرآن العظيم تشمل طلب المغفرة والهداية والبر والذرية الصالحة.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
                         }
-                    }
 
-                    items(uiState.duas, key = { it.id }) { item ->
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                            DhikrCard(
-                                item = item,
-                                fontSizeMultiplier = fontScale,
-                                onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) },
-                                onIncrementCounter = { viewModel.incrementCounter(item) }
-                            )
+                        items(uiState.duas, key = { it.id }) { item ->
+                            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                                DhikrCard(
+                                    item = item,
+                                    fontSizeMultiplier = fontScale,
+                                    onCardClick = { onDhikrClick(item.id) },
+                                    onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                    onIncrementCounter = { viewModel.incrementCounter(item) }
+                                )
+                            }
                         }
                     }
                 }
