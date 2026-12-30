@@ -115,7 +115,7 @@ fun SunnahRemindersScreen(
                     title = {
                         Column {
                             Text(
-                                text = "الضحى وقيام الليل والنوافل ✨",
+                                text = "الضحى وقيام الليل والنوافل",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )

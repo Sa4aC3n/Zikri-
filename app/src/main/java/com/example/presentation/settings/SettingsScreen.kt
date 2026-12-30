@@ -107,7 +107,10 @@ import com.example.fasting.notifications.FastingReminderScheduler
 import com.example.prayer.notifications.PrayerNotificationScheduler
 import com.example.tracker.reminders.TrackerReminderScheduler
 import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
 import com.example.ui.designsystem.rememberZikriLayoutMetrics
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.EmeraldPrimaryLight
 import com.example.ui.theme.GoldPrimaryLight
@@ -117,6 +120,7 @@ import com.example.ui.theme.LocalGlowingEnabled
 import com.example.ui.theme.RosePrimaryLight
 import com.example.ui.theme.SapphirePrimaryLight
 import com.example.ui.theme.TurquoisePrimaryLight
+import com.example.ui.theme.ZikriReadingFontFamily
 import com.example.ui.theme.spiritualGlowBorder
 
 data class PaletteOption(
@@ -183,7 +187,7 @@ fun SettingsScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "الإعدادات والتخصيص ⚙️",
+                            text = "الإعدادات والتخصيص",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -211,7 +215,7 @@ fun SettingsScreen(
                 ) {
                 // 1. Spiritual Themes & Glowing Aura (Compact, easy-to-pick layout)
                 item {
-                    SettingsSectionTitle(title = "المظهر والألوان الروحانية 🎨")
+                    SettingsSectionTitle(title = "المظهر والألوان الروحانية")
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -328,7 +332,7 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column {
                                         Text(
-                                            text = "التوهج الروحاني ✨",
+                                            text = "التوهج الروحاني",
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
@@ -400,7 +404,7 @@ fun SettingsScreen(
 
                 // 2. Reading & Text Settings
                 item {
-                    SettingsSectionTitle(title = "العرض وتخصيص القراءة 📖")
+                    SettingsSectionTitle(title = "العرض وتخصيص القراءة")
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -476,8 +480,9 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = "«سُبْحَانَ اللَّهِ وَبِحَمْدِهِ»",
-                                    fontSize = (22 * fontSizeScale).sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = ZikriReadingFontFamily,
+                                    fontSize = (24 * fontSizeScale).sp,
+                                    lineHeight = (38 * fontSizeScale).sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.align(Alignment.CenterStart)
                                 )
@@ -520,7 +525,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
-                                    Text(text = "الاهتزاز التفاعلي اللمسي 📳", fontWeight = FontWeight.Bold)
+                                    Text(text = "الاهتزاز التفاعلي اللمسي", fontWeight = FontWeight.Bold)
                                     Text(
                                         text = "نبضة لمسية مريحة مع كل تسبيحة وإتمام الورد",
                                         style = MaterialTheme.typography.bodySmall,
@@ -540,7 +545,7 @@ fun SettingsScreen(
 
                 // 3. Dedicated Smart Notification Sounds Section
                 item {
-                    SettingsSectionTitle(title = "إعدادات أصوات الإشعارات 🔊")
+                    SettingsSectionTitle(title = "إعدادات أصوات الإشعارات")
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -726,7 +731,7 @@ fun SettingsScreen(
                 if (isNotificationSoundEnabled) {
                     item {
                         Spacer(modifier = Modifier.height(10.dp))
-                        SettingsSectionTitle(title = "مكتبة النغمات المدمجة (${DhikrNotificationTone.entries.size} نغمة محلية) 🎵")
+                        SettingsSectionTitle(title = "مكتبة النغمات المدمجة (${DhikrNotificationTone.entries.size} نغمة محلية)")
                     }
                     items(
                         count = DhikrNotificationTone.entries.size,
@@ -818,7 +823,7 @@ fun SettingsScreen(
 
                 // 3.5. Prayer Times & City Quick Settings
                 item {
-                    SettingsSectionTitle(title = "الصلاة والصيام 🕌")
+                    SettingsSectionTitle(title = "الصلاة والصيام")
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1065,7 +1070,7 @@ fun SettingsScreen(
 
                 // 4. Two small cards side-by-side: "عن التطبيق" & "تحديث التطبيق"
                 item {
-                    SettingsSectionTitle(title = "معلومات وتحديث التطبيق ℹ️")
+                    SettingsSectionTitle(title = "معلومات وتحديث التطبيق")
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1116,7 +1121,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "المميزات والأهداف 🌿",
+                                    text = "المميزات والأهداف",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1170,7 +1175,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "جلب آخر إصدار 🚀",
+                                    text = "جلب آخر إصدار",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1182,115 +1187,119 @@ fun SettingsScreen(
 
                 item { Spacer(modifier = Modifier.height(18.dp)) }
 
-                // 5. Container Card containing 2 sub-cards: "مشاركة التطبيق" & "تقييم التطبيق"
+                // 5. Two clean peer cards side-by-side (flattened — no Card-in-Card clutter!)
                 item {
-                    SettingsSectionTitle(title = "المشاركة والتقييم 🤲")
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    SettingsSectionTitle(title = "المشاركة والتقييم")
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .spiritualGlowBorder(
-                                isGlowing = isGlowingEnabled,
-                                glowColor = currentGlowColor,
-                                baseOutline = MaterialTheme.colorScheme.outline
-                            )
-                            .testTag("settings_share_rate_container")
+                            .testTag("settings_share_rate_container"),
+                        horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        // Peer Card 1: مشاركة التطبيق
+                        Card(
+                            shape = RoundedCornerShape(ZikriRadius.lg),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .zikriPressScale()
+                                .clickable { shareApp(context) }
+                                .spiritualGlowBorder(
+                                    isGlowing = isGlowingEnabled,
+                                    glowColor = currentGlowColor,
+                                    baseOutline = MaterialTheme.colorScheme.outline,
+                                    shape = RoundedCornerShape(ZikriRadius.lg)
+                                )
+                                .testTag("settings_share_app_card")
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Sub-card 1: مشاركة التطبيق
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { shareApp(context) }
-                                        .testTag("settings_share_app_card")
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.size(38.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                            modifier = Modifier.size(38.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Share,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(
-                                                text = "مشاركة التطبيق",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "انشر تؤجر 🌿",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Share,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                 }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "مشاركة التطبيق",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "الدال على الخير",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
 
-                                // Sub-card 2: تقييم التطبيق
+                        // Peer Card 2: تقييم التطبيق
+                        Card(
+                            shape = RoundedCornerShape(ZikriRadius.lg),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .zikriPressScale()
+                                .clickable { openGooglePlay(context) }
+                                .spiritualGlowBorder(
+                                    isGlowing = isGlowingEnabled,
+                                    glowColor = currentGlowColor,
+                                    baseOutline = MaterialTheme.colorScheme.outline,
+                                    shape = RoundedCornerShape(ZikriRadius.lg)
+                                )
+                                .testTag("settings_rate_app_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { openGooglePlay(context) }
-                                        .testTag("settings_rate_app_card")
+                                    shape = CircleShape,
+                                    color = AccentGold.copy(alpha = 0.16f),
+                                    modifier = Modifier.size(38.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = AccentGold.copy(alpha = 0.15f),
-                                            modifier = Modifier.size(38.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Star,
-                                                    contentDescription = null,
-                                                    tint = AccentGold,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(
-                                                text = "تقييم التطبيق",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "في متجر جوجل ⭐",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Star,
+                                            contentDescription = null,
+                                            tint = AccentGold,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "تقييم التطبيق",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "في متجر جوجل",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
@@ -1301,7 +1310,7 @@ fun SettingsScreen(
 
                 // 6. Methodology & Verification
                 item {
-                    SettingsSectionTitle(title = "الأمانة العلمية والتوثيق 📜")
+                    SettingsSectionTitle(title = "الأمانة العلمية والتوثيق")
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1352,7 +1361,7 @@ fun SettingsScreen(
 
                 // 7. Legal: "شروط الاستخدام" & "سياسة الخصوصية" at the bottom of settings tab
                 item {
-                    SettingsSectionTitle(title = "الشروط والسياسات ⚖️")
+                    SettingsSectionTitle(title = "الشروط والسياسات")
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1471,7 +1480,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "الإصدار ${BuildConfig.VERSION_NAME} (بناء ${BuildConfig.VERSION_CODE}) • رفيقك للأذكار النبوية الموثقة\nمحلي 100% دون إنترنت أو سحابة أو تسجيل دخول 🔒",
+                            text = "الإصدار ${BuildConfig.VERSION_NAME} (بناء ${BuildConfig.VERSION_CODE}) • رفيقك للأذكار النبوية الموثقة\nمحلي 100% دون إنترنت أو سحابة أو تسجيل دخول",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

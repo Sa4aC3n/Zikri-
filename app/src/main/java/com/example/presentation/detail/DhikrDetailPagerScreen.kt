@@ -1,7 +1,6 @@
 package com.example.presentation.detail
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,16 +38,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,9 +73,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -93,13 +92,18 @@ import com.example.domain.model.DhikrItem
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.VerificationBottomSheet
 import com.example.ui.designsystem.LocalReducedMotion
+import com.example.ui.designsystem.LocalZikriColors
 import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriFavoriteButton
+import com.example.ui.designsystem.ZikriIconButton
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
 import com.example.ui.designsystem.computeDynamicReadingMetrics
-import com.example.ui.theme.BadgeSahihBg
-import com.example.ui.theme.BadgeSahihGreen
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
+import com.example.ui.theme.ZikriReadingFontFamily
 import com.example.ui.theme.spiritualGlowBorder
 import kotlinx.coroutines.launch
 
@@ -151,7 +155,6 @@ fun DhikrDetailPagerScreen(
 
         val currentItem = uiState.items.getOrNull(uiState.currentIndex) ?: uiState.items.first()
 
-        // If Khushu' Mode is active, render full-immersion view
         if (isKhushuMode) {
             KhushuImmersionView(
                 item = currentItem,
@@ -197,11 +200,12 @@ fun DhikrDetailPagerScreen(
                                 text = currentItem.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${uiState.currentIndex + 1} من ${uiState.items.size}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -218,7 +222,6 @@ fun DhikrDetailPagerScreen(
                         }
                     },
                     actions = {
-                        // Khushu' Immersion Mode Toggle
                         IconButton(
                             onClick = { isKhushuMode = true },
                             modifier = Modifier.testTag("khushu_mode_toggle")
@@ -230,7 +233,6 @@ fun DhikrDetailPagerScreen(
                             )
                         }
 
-                        // Font size toggle (Cycle 1.0 -> 1.2 -> 1.35 -> 1.0)
                         IconButton(onClick = {
                             val nextScale = when {
                                 fontScale < 1.15f -> 1.2f
@@ -245,7 +247,6 @@ fun DhikrDetailPagerScreen(
                             )
                         }
 
-                        // Verification Details
                         IconButton(onClick = { showVerificationSheet = true }) {
                             Icon(
                                 imageVector = Icons.Default.Verified,
@@ -262,102 +263,110 @@ fun DhikrDetailPagerScreen(
             bottomBar = {
                 if (uiState.items.size > 1) {
                     val activePage = uiState.currentIndex.coerceIn(0, uiState.items.lastIndex)
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 3.dp,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Column {
+                        HorizontalDivider(
+                            thickness = 0.8.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Surface(
-                                onClick = {
-                                    if (activePage > 0) {
-                                        val targetPage = activePage - 1
-                                        viewModel.onIndexChanged(targetPage)
-                                        scope.launch { pagerState.animateScrollToPage(targetPage) }
-                                    }
-                                },
-                                enabled = activePage > 0,
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (activePage > 0) {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                },
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .testTag("dhikr_prev_button")
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = ZikriSpacing.lg, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                Surface(
+                                    onClick = {
+                                        if (activePage > 0) {
+                                            val targetPage = activePage - 1
+                                            viewModel.onIndexChanged(targetPage)
+                                            scope.launch { pagerState.animateScrollToPage(targetPage) }
+                                        }
+                                    },
+                                    enabled = activePage > 0,
+                                    shape = RoundedCornerShape(ZikriRadius.md),
+                                    color = if (activePage > 0) {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .zikriPressScale(enabled = activePage > 0)
+                                        .testTag("dhikr_prev_button")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "السابق",
-                                        tint = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "السابق",
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "السابق",
+                                            tint = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "السابق",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (activePage > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                        )
+                                    }
                                 }
-                            }
 
-                            Text(
-                                text = "${activePage + 1} / ${uiState.items.size}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                                Text(
+                                    text = "${activePage + 1} / ${uiState.items.size}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
 
-                            Surface(
-                                onClick = {
-                                    if (activePage < uiState.items.lastIndex) {
-                                        val targetPage = activePage + 1
-                                        viewModel.onIndexChanged(targetPage)
-                                        scope.launch { pagerState.animateScrollToPage(targetPage) }
-                                    }
-                                },
-                                enabled = activePage < uiState.items.lastIndex,
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (activePage < uiState.items.lastIndex) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .testTag("dhikr_next_button")
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                Surface(
+                                    onClick = {
+                                        if (activePage < uiState.items.lastIndex) {
+                                            val targetPage = activePage + 1
+                                            viewModel.onIndexChanged(targetPage)
+                                            scope.launch { pagerState.animateScrollToPage(targetPage) }
+                                        }
+                                    },
+                                    enabled = activePage < uiState.items.lastIndex,
+                                    shape = RoundedCornerShape(ZikriRadius.md),
+                                    color = if (activePage < uiState.items.lastIndex) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .zikriPressScale(enabled = activePage < uiState.items.lastIndex)
+                                        .testTag("dhikr_next_button")
                                 ) {
-                                    Text(
-                                        text = "التالي",
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (activePage < uiState.items.lastIndex) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "التالي",
-                                        tint = if (activePage < uiState.items.lastIndex) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "التالي",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (activePage < uiState.items.lastIndex) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = "التالي",
+                                            tint = if (activePage < uiState.items.lastIndex) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -372,11 +381,10 @@ fun DhikrDetailPagerScreen(
                     .padding(paddingValues)
                     .background(MaterialTheme.colorScheme.background)
             ) {
-                // Procedural Arabesque Watermark in background
                 IslamicArabesqueWatermark(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.primary,
-                    alpha = 0.035f
+                    alpha = 0.03f
                 )
 
                 HorizontalPager(
@@ -405,7 +413,6 @@ fun DhikrDetailPagerScreen(
                     )
                 }
 
-                // Celebration Overlay
                 AnimatedVisibility(
                     visible = uiState.showCelebration,
                     enter = scaleIn() + fadeIn(),
@@ -457,25 +464,25 @@ fun KhushuImmersionView(
 ) {
     val isCompleted = item.completedTodayCount >= item.repeatCount && item.repeatCount > 0
     val reducedMotion = LocalReducedMotion.current
+    val zikriColors = LocalZikriColors.current
     val dynamicReading = remember(item.arabicText, fontScale) {
         computeDynamicReadingMetrics(item.arabicText, fontScale, isImmersionMode = true)
     }
 
-    // Breathing glow aura animation (respects system Reduce Motion & low-RAM devices)
     val pulseAlpha = if (isGlowing && !reducedMotion) {
         val infiniteTransition = rememberInfiniteTransition(label = "khushu_breathing")
         val animated by infiniteTransition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 0.85f,
+            initialValue = 0.25f,
+            targetValue = 0.65f,
             animationSpec = infiniteRepeatable(
-                animation = tween(2400, easing = FastOutSlowInEasing),
+                animation = tween(2600, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "khushu_pulse"
         )
         animated
     } else {
-        0.5f
+        0.4f
     }
 
     Box(
@@ -485,7 +492,7 @@ fun KhushuImmersionView(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         MaterialTheme.colorScheme.background
                     )
                 )
@@ -496,26 +503,25 @@ fun KhushuImmersionView(
                 onClick = onIncrement
             )
     ) {
-        // Subtle Islamic Arabesque Watermark
         IslamicArabesqueWatermark(
             modifier = Modifier.fillMaxSize(),
             color = if (isGlowing) glowColor else MaterialTheme.colorScheme.primary,
-            alpha = 0.06f
+            alpha = 0.045f
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
-                .padding(20.dp),
+                .padding(ZikriSpacing.xl),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. Top Minimal Controls
+            // Top Minimal Controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp),
+                    .padding(top = ZikriSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -528,8 +534,8 @@ fun KhushuImmersionView(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    shape = RoundedCornerShape(ZikriRadius.pill),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -539,12 +545,12 @@ fun KhushuImmersionView(
                             imageVector = Icons.Default.Spa,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "وضع الخشوع (${currentIndex + 1} / $totalItems)",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -554,7 +560,7 @@ fun KhushuImmersionView(
                 AuthenticityBadge(authenticity = item.authenticity)
             }
 
-            // 2. Center: Prominent Vocalized Arabic Text (scrollable inside weight(1f) so bottom controls never clip!)
+            // Center: Classical Amiri Manuscript Card
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -562,39 +568,41 @@ fun KhushuImmersionView(
                     .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.Center
             ) {
+                val shape = RoundedCornerShape(ZikriRadius.xl)
                 Card(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = shape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+                        .padding(vertical = ZikriSpacing.sm)
                         .spiritualGlowBorder(
                             isGlowing = isGlowing,
                             glowColor = glowColor.copy(alpha = pulseAlpha),
-                            baseOutline = MaterialTheme.colorScheme.outline
+                            baseOutline = MaterialTheme.colorScheme.outline,
+                            shape = shape
                         )
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(ZikriSpacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = item.arabicText,
-                            fontSize = dynamicReading.fontSizeSp.sp,
-                            lineHeight = dynamicReading.lineHeightSp.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontFamily = ZikriReadingFontFamily,
+                            fontSize = (dynamicReading.fontSizeSp + 2f).sp,
+                            lineHeight = ((dynamicReading.fontSizeSp + 2f) * 1.9f).sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = dynamicReading.textAlign,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         item.benefit?.let { benefit ->
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(ZikriSpacing.md))
                             Text(
-                                text = "✨ $benefit",
+                                text = benefit,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center
@@ -604,22 +612,23 @@ fun KhushuImmersionView(
                 }
             }
 
-            // 3. Bottom Counter & Navigation Chevrons
+            // Bottom Tactile Counter & Navigation
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+                modifier = Modifier.padding(top = ZikriSpacing.sm, bottom = ZikriSpacing.md)
             ) {
-                // Large Glowing Counter
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(116.dp)
+                    modifier = Modifier
+                        .size(116.dp)
+                        .zikriPressScale(pressedScale = 0.94f)
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = if (isCompleted) BadgeSahihBg else MaterialTheme.colorScheme.surface,
+                        color = if (isCompleted) zikriColors.successContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
-                            width = if (isGlowing) 2.5.dp else 1.5.dp,
-                            color = if (isCompleted) BadgeSahihGreen else if (isGlowing) glowColor.copy(alpha = pulseAlpha) else MaterialTheme.colorScheme.primary
+                            width = 2.dp,
+                            color = if (isCompleted) zikriColors.success else MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -631,43 +640,41 @@ fun KhushuImmersionView(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = "مكتمل",
-                                    tint = BadgeSahihGreen,
+                                    tint = zikriColors.success,
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Text(
                                     text = "مكتمل",
-                                    fontSize = 14.sp,
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = BadgeSahihGreen
+                                    color = zikriColors.success
                                 )
                             } else {
                                 Text(
                                     text = "${item.completedTodayCount}",
-                                    fontSize = 38.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = "من ${item.repeatCount}",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Medium
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.md))
                 Text(
-                    text = if (isCompleted) "أحسنت وتقبل الله منك 🌿" else "المس أي مكان في الشاشة للتسجيل 🤲",
-                    fontSize = 12.sp,
+                    text = if (isCompleted) "أحسنت، تقبّل الله منك" else "المس أي مكان في الشاشة للتسجيل",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
-                // Previous / Next Nav Chevrons
                 Row(
                     modifier = Modifier.fillMaxWidth(0.6f),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -687,7 +694,7 @@ fun KhushuImmersionView(
 
                     Text(
                         text = "${currentIndex + 1} / $totalItems",
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -727,13 +734,14 @@ fun DhikrItemPageContent(
     val isCompleted = item.completedTodayCount >= targetRepeat
     val progress = (item.completedTodayCount.toFloat() / targetRepeat.toFloat()).coerceIn(0f, 1f)
     val reducedMotion = LocalReducedMotion.current
+    val zikriColors = LocalZikriColors.current
     val dynamicReading = remember(item.arabicText, fontScale) {
         computeDynamicReadingMetrics(item.arabicText, fontScale, isImmersionMode = false)
     }
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 280),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 260),
         label = "progress"
     )
 
@@ -741,7 +749,7 @@ fun DhikrItemPageContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = ZikriSpacing.xl)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
@@ -750,9 +758,9 @@ fun DhikrItemPageContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.sm))
 
-                // Authenticity & Source Pill
+                // Authenticity & Source Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -763,188 +771,212 @@ fun DhikrItemPageContent(
                         onClick = onShowVerification
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(ZikriSpacing.sm))
 
                     Text(
                         text = item.sourceName,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
 
-            Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.lg))
 
-            // Main Dhikr Arabic Text Card with Glowing Border & Arabesque touch
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .spiritualGlowBorder(
-                        isGlowing = isGlowing,
-                        glowColor = glowColor,
-                        baseOutline = MaterialTheme.colorScheme.outline
-                    )
-            ) {
-                Column(
+                // Editorial Reading Sanctuary Card (Amiri Typography + Muted Gold Accent)
+                val shape = RoundedCornerShape(ZikriRadius.xl)
+                Card(
+                    shape = shape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp)
+                        .spiritualGlowBorder(
+                            isGlowing = isGlowing,
+                            glowColor = glowColor,
+                            baseOutline = MaterialTheme.colorScheme.outline,
+                            shape = shape
+                        )
                 ) {
-                    Text(
-                        text = item.arabicText,
-                        fontSize = dynamicReading.fontSizeSp.sp,
-                        lineHeight = dynamicReading.lineHeightSp.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = dynamicReading.textAlign,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    item.benefit?.let { benefit ->
-                        Spacer(modifier = Modifier.height(14.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "✨ $benefit",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Right
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ZikriSpacing.xl, vertical = ZikriSpacing.xxl),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Subtle Muted Gold editorial ornament bar
+                        Box(
+                            modifier = Modifier
+                                .width(40.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(ZikriRadius.pill))
+                                .background(zikriColors.accent.copy(alpha = 0.6f))
                         )
+
+                        Spacer(modifier = Modifier.height(ZikriSpacing.lg))
+
+                        Text(
+                            text = item.arabicText,
+                            fontFamily = ZikriReadingFontFamily,
+                            fontSize = (dynamicReading.fontSizeSp + 2f).sp,
+                            lineHeight = ((dynamicReading.fontSizeSp + 2f) * 1.9f).sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = dynamicReading.textAlign,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        item.benefit?.let { benefit ->
+                            Spacer(modifier = Modifier.height(ZikriSpacing.lg))
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                thickness = 0.8.dp
+                            )
+                            Spacer(modifier = Modifier.height(ZikriSpacing.md))
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = zikriColors.accent,
+                                    modifier = Modifier
+                                        .padding(top = 3.dp)
+                                        .size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = benefit,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Right
+                                )
+                            }
+                        }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
-            // Actions bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { ShareHelper.copyToClipboard(context, item) }) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "نسخ",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(onClick = { ShareHelper.shareText(context, item) }) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "مشاركة",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "المفضلة",
-                        tint = if (item.isFavorite) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(onClick = onReset) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "إعادة ضبط العداد",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Large Interactive Circular Counter Button
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(bottom = 32.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(160.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onIncrement
-                    )
-                    .testTag("dhikr_counter_button_${item.id}")
-            ) {
-                // Background Circle with subtle gradient
+                // Clean Pill Actions Bar
                 Surface(
-                    shape = CircleShape,
-                    color = if (isCompleted) BadgeSahihBg else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxSize()
-                ) {}
-
-                // Circular Progress Ring
-                CircularProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier.size(150.dp),
-                    color = if (isCompleted) BadgeSahihGreen else MaterialTheme.colorScheme.primary,
-                    strokeWidth = 8.dp,
-                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                )
-
-                // Counter Content
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (isCompleted) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "تم",
-                            tint = BadgeSahihGreen,
-                            modifier = Modifier.size(36.dp)
+                    shape = RoundedCornerShape(ZikriRadius.pill),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = ZikriSpacing.md, vertical = 4.dp)
+                    ) {
+                        ZikriIconButton(
+                            icon = Icons.Default.ContentCopy,
+                            contentDescription = "نسخ",
+                            onClick = { ShareHelper.copyToClipboard(context, item) }
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "مكتمل",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BadgeSahihGreen
+                        ZikriIconButton(
+                            icon = Icons.Default.Share,
+                            contentDescription = "مشاركة",
+                            onClick = { ShareHelper.shareText(context, item) }
                         )
-                        Text(
-                            text = "${item.completedTodayCount} / $targetRepeat",
-                            fontSize = 12.sp,
-                            color = BadgeSahihGreen
+                        ZikriFavoriteButton(
+                            isFavorite = item.isFavorite,
+                            onClick = onToggleFavorite
                         )
-                    } else {
-                        Text(
-                            text = "${item.completedTodayCount}",
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "من $targetRepeat",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
+                        ZikriIconButton(
+                            icon = Icons.Default.Refresh,
+                            contentDescription = "إعادة ضبط العداد",
+                            onClick = onReset
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = if (isCompleted) "أحسنت، تم إكمال الورد بنجاح 🌿" else "المس الدائرة لتسجيل القراءة",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.height(ZikriSpacing.xl))
+
+            // High-Contrast Tactile Circular Counter Ring
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(bottom = ZikriSpacing.xxl)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(164.dp)
+                        .zikriPressScale(pressedScale = 0.94f)
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onIncrement
+                        )
+                        .testTag("dhikr_counter_button_${item.id}")
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isCompleted) zikriColors.successContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxSize()
+                    ) {}
+
+                    CircularProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.size(152.dp),
+                        color = if (isCompleted) zikriColors.success else MaterialTheme.colorScheme.primary,
+                        strokeWidth = 7.dp,
+                        strokeCap = StrokeCap.Round,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "تم",
+                                tint = zikriColors.success,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "مكتمل",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = zikriColors.success
+                            )
+                            Text(
+                                text = "${item.completedTodayCount} / $targetRepeat",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = zikriColors.success
+                            )
+                        } else {
+                            Text(
+                                text = "${item.completedTodayCount}",
+                                fontSize = 38.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "من $targetRepeat",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(ZikriSpacing.md))
+                Text(
+                    text = if (isCompleted) "أحسنت، تم إكمال الذكر بنجاح" else "المس الدائرة لتسجيل القراءة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-    }
     }
 }
 
@@ -955,76 +987,95 @@ fun CelebrationCard(
     hasNext: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val isGlowing = LocalGlowingEnabled.current
-    val glowColor = LocalGlowColor.current
+    val zikriColors = LocalZikriColors.current
+    val shape = RoundedCornerShape(ZikriRadius.xl)
 
     Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, zikriColors.accent.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         modifier = modifier
-            .fillMaxWidth(0.85f)
-            .padding(16.dp)
-            .spiritualGlowBorder(
-                isGlowing = isGlowing,
-                glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.primary
-            )
+            .fillMaxWidth(0.86f)
+            .padding(ZikriSpacing.lg)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(ZikriSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = "🎉", fontSize = 48.sp)
-            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = CircleShape,
+                color = zikriColors.accent.copy(alpha = 0.16f),
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.WorkspacePremium,
+                        contentDescription = null,
+                        tint = zikriColors.accent,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(ZikriSpacing.md))
             Text(
-                text = "تقبل الله منك!",
+                text = "تقبّل الله منك",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "أكملت قراءة هذا الذكر بالعدد المأثور 🌿",
+                text = "أكملت قراءة هذا الذكر بالعدد المأثور",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(ZikriSpacing.xl))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
             ) {
                 Surface(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(ZikriRadius.md),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .height(46.dp)
+                        .zikriPressScale()
                         .testTag("celebration_dismiss_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("تم", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "تم",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
 
                 if (hasNext) {
                     Surface(
                         onClick = onNext,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(ZikriRadius.md),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(46.dp)
+                            .zikriPressScale()
                             .testTag("celebration_next_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("التالي ⬅️", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "التالي",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

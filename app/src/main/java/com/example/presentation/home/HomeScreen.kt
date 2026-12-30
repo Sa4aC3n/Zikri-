@@ -1,19 +1,19 @@
 package com.example.presentation.home
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -38,16 +39,15 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -80,16 +81,19 @@ import com.example.prayer.presentation.PrayerTimesUiState
 import com.example.presentation.components.AuthenticityBadge
 import com.example.presentation.components.DhikrCard
 import com.example.tracker.presentation.DailyTrackerUiState
+import com.example.ui.designsystem.LocalZikriColors
 import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriEmptyState
+import com.example.ui.designsystem.ZikriProgressIndicator
 import com.example.ui.designsystem.ZikriRadius
 import com.example.ui.designsystem.ZikriSectionHeader
 import com.example.ui.designsystem.ZikriSpacing
 import com.example.ui.designsystem.rememberZikriLayoutMetrics
-import com.example.ui.theme.AccentCoral
-import com.example.ui.theme.AccentGold
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
+import com.example.ui.theme.ZikriReadingFontFamily
 import com.example.ui.theme.spiritualGlowBorder
 import java.time.LocalDate
 import java.util.Calendar
@@ -107,7 +111,7 @@ fun getCurrentContextualWird(): ContextualWirdInfo {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return when (hour) {
         in 4..11 -> ContextualWirdInfo(
-            title = "ورد الصباح المبارك 🌅",
+            title = "ورد الصباح المبارك",
             subtitle = "«أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له»",
             categoryId = "morning",
             categoryTitle = "أذكار الصباح",
@@ -115,7 +119,7 @@ fun getCurrentContextualWird(): ContextualWirdInfo {
             timeBadge = "الوقت الأنسب الآن"
         )
         in 12..15 -> ContextualWirdInfo(
-            title = "أذكار ما بعد الصلوات 🕌",
+            title = "أذكار ما بعد الصلوات",
             subtitle = "«أستغفر الله، أستغفر الله، أستغفر الله، اللهم أنت السلام ومنك السلام»",
             categoryId = "after_prayer",
             categoryTitle = "أذكار بعد الصلاة",
@@ -123,7 +127,7 @@ fun getCurrentContextualWird(): ContextualWirdInfo {
             timeBadge = "الوقت الأنسب الآن"
         )
         in 16..21 -> ContextualWirdInfo(
-            title = "ورد المساء المبارك 🌇",
+            title = "ورد المساء المبارك",
             subtitle = "«أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له»",
             categoryId = "evening",
             categoryTitle = "أذكار المساء",
@@ -131,7 +135,7 @@ fun getCurrentContextualWird(): ContextualWirdInfo {
             timeBadge = "الوقت الأنسب الآن"
         )
         else -> ContextualWirdInfo(
-            title = "أذكار النوم والسكينة 🌙",
+            title = "أذكار النوم والسكينة",
             subtitle = "«باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها»",
             categoryId = "sleep",
             categoryTitle = "أذكار النوم",
@@ -139,6 +143,13 @@ fun getCurrentContextualWird(): ContextualWirdInfo {
             timeBadge = "الوقت الأنسب الآن"
         )
     }
+}
+
+private fun contextualWirdVector(categoryId: String): ImageVector = when (categoryId) {
+    "morning" -> Icons.Default.WbSunny
+    "after_prayer" -> Icons.Default.AccessTime
+    "evening" -> Icons.Default.WbTwilight
+    else -> Icons.Default.NightsStay
 }
 
 @Composable
@@ -158,8 +169,6 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userStats by viewModel.userStats.collectAsStateWithLifecycle()
     val fontScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
-    val isGlowing = LocalGlowingEnabled.current
-    val glowColor = LocalGlowColor.current
     val layoutMetrics = rememberZikriLayoutMetrics()
     val hPad = layoutMetrics.horizontalPadding
 
@@ -177,11 +186,12 @@ fun HomeScreen(
                     .testTag("home_screen"),
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
-                // 1. World-Class Hero Section (Branding + Hijri/Gregorian Date + Streak + Quick Access)
+                // 1. Editorial Sanctuary Header (Brand + Hijri/Gregorian Date + Muted Gold Streak + Quick Access)
                 item {
                     HomeHeaderSection(
                         streakDays = userStats.streakDays,
                         totalRecitations = userStats.totalRecitations,
+                        horizontalPadding = hPad,
                         onOpenPrayerClick = onOpenPrayerClick,
                         onOpenTrackerClick = onOpenTrackerClick,
                         onOpenSebhaClick = onOpenSebhaClick,
@@ -190,7 +200,7 @@ fun HomeScreen(
                     )
                 }
 
-                // 2. Search Bar
+                // 2. Clean Search Field
                 item {
                     HomeSearchBar(
                         query = uiState.searchQuery,
@@ -199,149 +209,139 @@ fun HomeScreen(
                     )
                 }
 
-            // If Searching, show search results
-            if (uiState.isSearching) {
-                if (uiState.searchResults.isEmpty()) {
-                    item {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "لم يتم العثور على أذكار تطابق البحث",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "تأكد من كتابة الكلمة بشكل صحيح مثل: السفر، النوم، الصلاة، أو تصفح أقسام الأذكار والأدعية الموثقة",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                if (uiState.isSearching) {
+                    if (uiState.searchResults.isEmpty()) {
+                        item {
+                            ZikriEmptyState(
+                                icon = Icons.Default.Search,
+                                title = "لم يتم العثور على أذكار تطابق البحث",
+                                subtitle = "تأكد من كتابة الكلمة بشكل صحيح مثل: السفر، النوم، الصلاة، أو تصفح أقسام الأذكار والأدعية الموثقة"
+                            )
+                        }
+                    } else {
+                        item {
+                            ZikriSectionHeader(
+                                title = "نتائج البحث الموثقة",
+                                subtitle = "${uiState.searchResults.size} نتيجة مطابقة",
+                                modifier = Modifier.padding(horizontal = hPad, vertical = ZikriSpacing.sm)
+                            )
+                        }
+                        items(uiState.searchResults, key = { it.id }) { item ->
+                            Box(modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)) {
+                                DhikrCard(
+                                    item = item,
+                                    fontSizeMultiplier = fontScale,
+                                    onCardClick = { onDhikrClick(item.id) },
+                                    onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                    onIncrementCounter = { viewModel.incrementCounter(item) }
                                 )
                             }
                         }
                     }
                 } else {
+                    // 3. Signature Asymmetric 2-Up Bento Row (Rich Deep Emerald Prayer Focal Tile + Warm Alabaster Tracker Tile)
                     item {
-                        Text(
-                            text = "نتائج البحث الموثقة (${uiState.searchResults.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
-                    items(uiState.searchResults, key = { it.id }) { item ->
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                            DhikrCard(
-                                item = item,
-                                fontSizeMultiplier = fontScale,
-                                onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) },
-                                onIncrementCounter = { viewModel.incrementCounter(item) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = hPad, vertical = ZikriSpacing.sm)
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
+                        ) {
+                            PrayerTimesHomeCard(
+                                prayerUiState = prayerUiState,
+                                onClick = onOpenPrayerClick,
+                                modifier = Modifier
+                                    .weight(1.22f)
+                                    .fillMaxHeight()
+                            )
+                            DailyWorshipTrackerHomeCard(
+                                trackerUiState = trackerUiState,
+                                onClick = onOpenTrackerClick,
+                                modifier = Modifier
+                                    .weight(0.78f)
+                                    .fillMaxHeight()
                             )
                         }
                     }
-                }
-            } else {
-                // 2.5. Prayer & Fasting Hub Summary Card (Option A integration)
-                item {
-                    PrayerTimesHomeCard(
-                        prayerUiState = prayerUiState,
-                        onClick = onOpenPrayerClick,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
 
-                // 2.6. Daily Worship Tracker Summary Card
-                item {
-                    DailyWorshipTrackerHomeCard(
-                        trackerUiState = trackerUiState,
-                        onClick = onOpenTrackerClick,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-
-                // 3. Futuristic Feature 1: Smart Time-Contextual Wird Engine
-                item {
-                    TimeContextualWirdCard(
-                        onStartWird = { catId, catTitle -> onCategoryClick(catId, catTitle) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-
-                // 4. Futuristic Feature 2: Digital Sebha Promo Card
-                item {
-                    DigitalSebhaPromoCard(
-                        onClick = onOpenSebhaClick,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-
-                // 5. Highlight Card: ذكر اليوم المختار
-                uiState.dailyDhikr?.let { dhikr ->
+                    // 4. Contextual Wird Editorial Card (Amiri reading typography, zero duplicate emojis)
                     item {
-                        DailyDhikrHighlightCard(
-                            dhikr = dhikr,
-                            onStartClick = { onDhikrClick(dhikr.id) },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        TimeContextualWirdCard(
+                            onStartWird = { catId, catTitle -> onCategoryClick(catId, catTitle) },
+                            modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)
                         )
                     }
-                }
 
-                // 6. Daily Wird Progress Card
-                item {
-                    DailyWirdProgressCard(
-                        progress = uiState.dailyGoalProgress,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
+                    // 5. Compact Digital Sebha Strip (slim editorial utility bar, no cramped subtitle)
+                    item {
+                        DigitalSebhaPromoCard(
+                            onClick = onOpenSebhaClick,
+                            modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)
+                        )
+                    }
 
-                // 8. Primary Categories Header (Unified Design System)
-                item {
-                    ZikriSectionHeader(
-                        title = "أقسام الأذكار والأدعية",
-                        subtitle = "${uiState.categories.size} تصنيفًا موثقًا ومفهرسًا",
-                        modifier = Modifier.padding(horizontal = hPad, vertical = ZikriSpacing.md)
-                    )
-                }
+                    // 6. Manuscript-Style Daily Dhikr Highlight Card (Amiri + vertical Muted Gold bar)
+                    uiState.dailyDhikr?.let { dhikr ->
+                        item {
+                            DailyDhikrHighlightCard(
+                                dhikr = dhikr,
+                                onStartClick = { onDhikrClick(dhikr.id) },
+                                modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)
+                            )
+                        }
+                    }
 
-                // 9. Adaptive Categories Grid (2 cols phone, 3 medium/foldable, 4 tablet)
-                item {
-                    val cols = layoutMetrics.categoryColumns
-                    Column(modifier = Modifier.padding(horizontal = hPad)) {
-                        val chunked = uiState.categories.chunked(cols)
-                        chunked.forEach { rowCategories ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 5.dp),
-                                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
-                            ) {
-                                rowCategories.forEach { category ->
-                                    CategoryCard(
-                                        category = category,
-                                        onClick = { onCategoryClick(category.id, category.title) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                repeat(cols - rowCategories.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                    // 7. Slim Daily Wird Goal Bar
+                    item {
+                        DailyWirdProgressCard(
+                            progress = uiState.dailyGoalProgress,
+                            modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)
+                        )
+                    }
+
+                    // 8. Categories Section Header
+                    item {
+                        ZikriSectionHeader(
+                            title = "أقسام الأذكار والأدعية",
+                            subtitle = "${uiState.categories.size} تصنيفًا موثقًا ومفهرسًا",
+                            modifier = Modifier.padding(
+                                start = hPad,
+                                end = hPad,
+                                top = ZikriSpacing.lg,
+                                bottom = ZikriSpacing.sm
+                            )
+                        )
+                    }
+
+                    // 9. Adaptive Categories Grid (2 cols compact, 3 medium, 4 expanded)
+                    item {
+                        val cols = layoutMetrics.categoryColumns
+                        Column(modifier = Modifier.padding(horizontal = hPad)) {
+                            val chunked = uiState.categories.chunked(cols)
+                            chunked.forEach { rowCategories ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
+                                ) {
+                                    rowCategories.forEach { category ->
+                                        CategoryCard(
+                                            category = category,
+                                            onClick = { onCategoryClick(category.id, category.title) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    repeat(cols - rowCategories.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -357,6 +357,7 @@ private data class QuickAccessShortcut(
 fun HomeHeaderSection(
     streakDays: Int,
     totalRecitations: Int,
+    horizontalPadding: androidx.compose.ui.unit.Dp = ZikriSpacing.lg,
     onOpenPrayerClick: () -> Unit = {},
     onOpenTrackerClick: () -> Unit = {},
     onOpenSebhaClick: () -> Unit = {},
@@ -368,10 +369,11 @@ fun HomeHeaderSection(
     val hijriDateAr = ArabicPrayerFormatter.formatHijriDateAr(today)
     val gregorianDateAr = ArabicPrayerFormatter.formatGregorianDateAr(today)
     val greetingAr = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-        in 4..11 -> "صباح النور والذكر 🌿"
-        in 12..16 -> "طاب يومك بذكر الله 🌿"
-        else -> "مساء السكينة والذكر 🌙"
+        in 4..11 -> "صباح النور والذكر"
+        in 12..16 -> "طاب يومك بذكر الله"
+        else -> "مساء السكينة والذكر"
     }
+    val zikriColors = LocalZikriColors.current
     val shortcuts = listOf(
         QuickAccessShortcut("prayer", "مواقيت الصلاة", Icons.Default.AccessTime, onOpenPrayerClick),
         QuickAccessShortcut("tracker", "محاسبتي", Icons.Default.CheckCircle, onOpenTrackerClick),
@@ -386,22 +388,25 @@ fun HomeHeaderSection(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.05f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.065f),
                         MaterialTheme.colorScheme.background
                     )
                 )
             )
             .statusBarsPadding()
-            .padding(start = ZikriSpacing.lg, end = ZikriSpacing.lg, top = ZikriSpacing.lg, bottom = ZikriSpacing.md)
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = ZikriSpacing.md,
+                bottom = ZikriSpacing.sm
+            )
     ) {
-        // Decorative Arabesque Watermark in Header
         IslamicArabesqueWatermark(
             modifier = Modifier
-                .size(128.dp)
+                .size(120.dp)
                 .align(Alignment.TopEnd),
             color = MaterialTheme.colorScheme.primary,
-            alpha = 0.05f
+            alpha = 0.045f
         )
 
         Column {
@@ -418,8 +423,13 @@ fun HomeHeaderSection(
                         painter = painterResource(id = R.drawable.app_logo),
                         contentDescription = "شعار تطبيق ذِكري",
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(ZikriRadius.sm))
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(ZikriRadius.md))
+                            .border(
+                                width = 0.8.dp,
+                                color = MaterialTheme.colorScheme.outline,
+                                shape = RoundedCornerShape(ZikriRadius.md)
+                            )
                     )
                     Spacer(modifier = Modifier.width(ZikriSpacing.md))
                     Column {
@@ -431,9 +441,8 @@ fun HomeHeaderSection(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "ذِكري • اجعل لسانك رطبًا بذكر الله",
+                            text = "ذِكري • واحة السكينة والأذكار الموثقة",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -444,27 +453,28 @@ fun HomeHeaderSection(
 
                 Spacer(modifier = Modifier.width(ZikriSpacing.sm))
 
-                // Streak pill
+                // Muted Gold Streak Pill
                 Surface(
-                    color = AccentCoral.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(ZikriRadius.md)
+                    color = zikriColors.accent.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(ZikriRadius.pill),
+                    border = BorderStroke(0.8.dp, zikriColors.accent.copy(alpha = 0.35f))
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocalFireDepartment,
                             contentDescription = "سلسلة الذكر",
-                            tint = AccentCoral,
-                            modifier = Modifier.size(17.dp)
+                            tint = zikriColors.accent,
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "$streakDays يومًا",
-                            color = AccentCoral,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            color = zikriColors.accent,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -472,11 +482,11 @@ fun HomeHeaderSection(
 
             Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
-            // Hijri & Gregorian Date Strip
+            // Hijri & Gregorian Editorial Date Strip
             Surface(
-                shape = RoundedCornerShape(ZikriRadius.sm),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                shape = RoundedCornerShape(ZikriRadius.md),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_date_banner")
@@ -484,7 +494,7 @@ fun HomeHeaderSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = ZikriSpacing.md, vertical = ZikriSpacing.sm),
+                        .padding(horizontal = ZikriSpacing.md, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -496,7 +506,7 @@ fun HomeHeaderSection(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -510,19 +520,25 @@ fun HomeHeaderSection(
                     }
                     if (totalRecitations > 0) {
                         Spacer(modifier = Modifier.width(ZikriSpacing.sm))
-                        Text(
-                            text = "$totalRecitations ذكر",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(ZikriRadius.pill),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        ) {
+                            Text(
+                                text = "$totalRecitations ذكر",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(ZikriSpacing.md))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Smart Quick Access Pills
+            // Quick Access Pill Strip
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm),
                 modifier = Modifier
@@ -531,30 +547,30 @@ fun HomeHeaderSection(
             ) {
                 items(shortcuts, key = { it.id }) { shortcut ->
                     Surface(
-                        shape = RoundedCornerShape(ZikriRadius.md),
+                        shape = RoundedCornerShape(ZikriRadius.pill),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-                        shadowElevation = 0.5.dp,
+                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 40.dp)
+                            .defaultMinSize(minHeight = 38.dp)
+                            .zikriPressScale(pressedScale = 0.96f)
                             .clickable(onClick = shortcut.onClick)
                             .testTag("quick_access_${shortcut.id}")
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         ) {
                             Icon(
                                 imageVector = shortcut.icon,
                                 contentDescription = shortcut.label,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = shortcut.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
@@ -578,14 +594,18 @@ fun HomeSearchBar(
         placeholder = {
             Text(
                 text = "ابحث في الأذكار، الأدعية، السور أو المصادر...",
-                fontSize = 14.sp
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "بحث",
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
             )
         },
         trailingIcon = {
@@ -600,12 +620,12 @@ fun HomeSearchBar(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(ZikriRadius.md),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -614,8 +634,248 @@ fun HomeSearchBar(
 }
 
 /**
- * Smart Time-Contextual Wird Engine Card.
- * Dynamically suggests the appropriate wird based on the user's current device hour.
+ * Signature Deep Emerald Focal Card for Prayer & Fasting inside the 2-up Asymmetric Bento Row.
+ */
+@Composable
+fun PrayerTimesHomeCard(
+    prayerUiState: PrayerTimesUiState?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val settings = prayerUiState?.settings
+    val schedule = prayerUiState?.schedule
+    val zikriColors = LocalZikriColors.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val heroStart = if (isDark) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary
+    val heroEnd = if (isDark) Color(0xFF0C2B23) else MaterialTheme.colorScheme.secondary
+    val heroContent = if (isDark) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary
+    val shape = RoundedCornerShape(ZikriRadius.lg)
+
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = heroStart,
+            contentColor = heroContent
+        ),
+        border = if (isDark) BorderStroke(0.9.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+            .defaultMinSize(minHeight = 136.dp)
+            .zikriPressScale()
+            .clickable { onClick() }
+            .testTag("home_prayer_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(heroStart, heroEnd)
+                    )
+                )
+                .padding(ZikriSpacing.lg)
+        ) {
+            IslamicArabesqueWatermark(
+                modifier = Modifier
+                    .size(96.dp)
+                    .align(Alignment.BottomEnd),
+                color = heroContent,
+                alpha = 0.08f
+            )
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.AccessTime,
+                            contentDescription = "الصلاة والصيام",
+                            tint = heroContent.copy(alpha = 0.92f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "الصلاة والصيام",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = heroContent,
+                            maxLines = 1
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(ZikriRadius.pill),
+                        color = heroContent.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = if (settings?.isCitySelected == true && schedule != null) {
+                                prayerUiState.countdownText
+                            } else {
+                                "إعداد"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = heroContent,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(ZikriSpacing.sm))
+
+                if (settings != null && settings.isCitySelected && schedule != null) {
+                    val next = schedule.nextPrayerStatus
+                    Column {
+                        Text(
+                            text = "${next.nextPrayer.titleAr} • ${ArabicPrayerFormatter.formatTime12HourAr(next.nextPrayerTime)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = heroContent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = zikriColors.accent,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = settings.cityNameAr,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = heroContent.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Column {
+                        Text(
+                            text = "اختر محافظتك",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = heroContent,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "مواقيت دقيقة دون إنترنت",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = heroContent.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Companion Warm Alabaster Tile for Daily Worship Tracker inside the 2-up Asymmetric Bento Row.
+ */
+@Composable
+fun DailyWorshipTrackerHomeCard(
+    trackerUiState: DailyTrackerUiState?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isGlowing = LocalGlowingEnabled.current
+    val glowColor = LocalGlowColor.current
+    val stats = trackerUiState?.dailyStats
+    val percent = stats?.completionPercent?.toInt() ?: 0
+    val completed = stats?.completedCount ?: 0
+    val shape = RoundedCornerShape(ZikriRadius.lg)
+
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier
+            .defaultMinSize(minHeight = 136.dp)
+            .zikriPressScale()
+            .clickable { onClick() }
+            .spiritualGlowBorder(
+                isGlowing = isGlowing,
+                glowColor = glowColor,
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = shape
+            )
+            .testTag("home_tracker_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(ZikriSpacing.md),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "محاسبتي اليومية",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "$percent%",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Column {
+                Text(
+                    text = "محاسبتي",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (completed > 0) "$completed عمل اليوم" else "سجّل وردك",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                ZikriProgressIndicator(
+                    progress = (percent / 100f).coerceIn(0f, 1f),
+                    height = 5.dp
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Smart Time-Contextual Wird Card with Amiri typography and vector iconography.
  */
 @Composable
 fun TimeContextualWirdCard(
@@ -625,17 +885,20 @@ fun TimeContextualWirdCard(
     val wird = getCurrentContextualWird()
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val zikriColors = LocalZikriColors.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(22.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.primary
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = shape
             )
             .testTag("contextual_wird_card")
     ) {
@@ -645,48 +908,60 @@ fun TimeContextualWirdCard(
                 .background(
                     brush = Brush.horizontalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
                             MaterialTheme.colorScheme.surface
                         )
                     )
                 )
-                .padding(18.dp)
+                .padding(ZikriSpacing.lg)
         ) {
-            IslamicArabesqueWatermark(
-                modifier = Modifier
-                    .size(90.dp)
-                    .align(Alignment.CenterEnd),
-                color = MaterialTheme.colorScheme.primary,
-                alpha = 0.05f
-            )
-
             Column {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = wird.iconEmoji, fontSize = 22.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = contextualWirdVector(wird.categoryId),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = wird.title,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
+                    Spacer(modifier = Modifier.width(ZikriSpacing.sm))
+
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        shape = RoundedCornerShape(ZikriRadius.pill),
+                        color = zikriColors.accent.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = wird.timeBadge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 11.sp,
+                            color = zikriColors.accent,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -695,12 +970,14 @@ fun TimeContextualWirdCard(
 
                 Text(
                     text = wird.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = ZikriReadingFontFamily,
+                    fontSize = 18.sp,
+                    lineHeight = 31.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 22.sp
+                    textAlign = TextAlign.Right
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -708,9 +985,16 @@ fun TimeContextualWirdCard(
                 ) {
                     Button(
                         onClick = { onStartWird(wird.categoryId, wird.categoryTitle) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.testTag("start_contextual_wird_button")
+                        shape = RoundedCornerShape(ZikriRadius.md),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 42.dp)
+                            .zikriPressScale()
+                            .testTag("start_contextual_wird_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
@@ -718,7 +1002,11 @@ fun TimeContextualWirdCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "ابدأ الورد الآن", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "ابدأ الورد الآن",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -727,7 +1015,7 @@ fun TimeContextualWirdCard(
 }
 
 /**
- * Dedicated Banner for the Futuristic Digital Sebha.
+ * Compact Editorial Strip for the Digital Sebha (replaces heavy oversized banner).
  */
 @Composable
 fun DigitalSebhaPromoCard(
@@ -736,69 +1024,82 @@ fun DigitalSebhaPromoCard(
 ) {
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
+            .zikriPressScale()
             .clickable { onClick() }
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.outline
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = shape
             )
             .testTag("digital_sebha_promo_card")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
-                .padding(16.dp),
+                .padding(horizontal = ZikriSpacing.lg, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(46.dp)
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Spa,
-                        contentDescription = "السبحة الذكية",
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
+                        contentDescription = "السبحة الإلكترونية",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(ZikriSpacing.md))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "السبحة الإلكترونية الذكية ✨",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "السبحة الإلكترونية الذكية",
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "عدّاد تسبيح تفاعلي بهالات مضيئة واهتزاز ذكي ومزامنة لإحصائياتك",
+                    text = "عدّاد تسبيح هادئ مع اهتزاز ومزامنة يومية",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+
+            Spacer(modifier = Modifier.width(ZikriSpacing.sm))
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
 
+/**
+ * Manuscript-style Daily Dhikr Highlight Card featuring Amiri typography
+ * and a refined vertical Muted Gold editorial accent bar.
+ */
 @Composable
 fun DailyDhikrHighlightCard(
     dhikr: DhikrItem,
@@ -807,109 +1108,139 @@ fun DailyDhikrHighlightCard(
 ) {
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val zikriColors = LocalZikriColors.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.outline
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = shape
             )
             .testTag("daily_dhikr_card")
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.04f)
-                        )
+        Column(modifier = Modifier.padding(ZikriSpacing.lg)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 3.dp, height = 16.dp)
+                            .clip(RoundedCornerShape(ZikriRadius.pill))
+                            .background(zikriColors.accent)
                     )
-                )
-                .padding(20.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(8.dp)
-                        ) {}
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "ذكر اليوم المختار",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    AuthenticityBadge(authenticity = dhikr.authenticity)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "ذكر اليوم المختار",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                AuthenticityBadge(authenticity = dhikr.authenticity)
+            }
 
+            Spacer(modifier = Modifier.height(ZikriSpacing.md))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(ZikriRadius.pill))
+                        .background(zikriColors.accent.copy(alpha = 0.55f))
+                )
+                Spacer(modifier = Modifier.width(ZikriSpacing.md))
                 Text(
                     text = "«${dhikr.arabicText}»",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = ZikriReadingFontFamily,
+                    fontSize = 20.sp,
+                    lineHeight = 35.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 28.sp,
-                    textAlign = TextAlign.Right
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.weight(1f)
                 )
+            }
 
-                dhikr.benefit?.let {
-                    Spacer(modifier = Modifier.height(8.dp))
+            dhikr.benefit?.let {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = zikriColors.accent,
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "✨ $it",
+                        text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(ZikriRadius.sm),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = "التكرار: ${dhikr.repeatCount} مرة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Button(
+                    onClick = onStartClick,
+                    shape = RoundedCornerShape(ZikriRadius.md),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 42.dp)
+                        .zikriPressScale()
+                        .testTag("start_daily_dhikr_button")
                 ) {
-                    Text(
-                        text = "التكرار المستحب: ${dhikr.repeatCount} مرة",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
                     )
-
-                    Button(
-                        onClick = onStartClick,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier.testTag("start_daily_dhikr_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("ابدأ الذكر", fontWeight = FontWeight.Bold)
-                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "ابدأ الذكر",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -923,52 +1254,50 @@ fun DailyWirdProgressCard(
 ) {
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.outline
+                baseOutline = MaterialTheme.colorScheme.outline,
+                shape = shape
             )
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = ZikriSpacing.lg, vertical = 14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ورد اليوم والأذكار اليومية",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "تقدّم الأذكار اليومية",
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = "${(progress * 100).toInt()}% مكتمل",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                Surface(
+                    shape = RoundedCornerShape(ZikriRadius.pill),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = "${(progress * 100).toInt()}% مكتمل",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            )
+            ZikriProgressIndicator(progress = progress, height = 7.dp)
         }
     }
 }
@@ -981,21 +1310,22 @@ fun CategoryCard(
 ) {
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
+    val zikriColors = LocalZikriColors.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(ZikriRadius.md),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
-            .defaultMinSize(minHeight = 106.dp)
+            .defaultMinSize(minHeight = 112.dp)
+            .zikriPressScale()
             .clickable { onClick() }
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
                 baseOutline = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(ZikriRadius.md)
+                shape = shape
             )
             .testTag("category_card_${category.id}")
     ) {
@@ -1010,27 +1340,35 @@ fun CategoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = getCategoryEmoji(category.id),
-                    fontSize = 24.sp
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = getCategoryEmoji(category.id),
+                            fontSize = 18.sp
+                        )
+                    }
+                }
                 if (category.isPrimaryWird) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp)
+                        color = zikriColors.accent.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(ZikriRadius.pill)
                     ) {
                         Text(
                             text = "أساسي",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 10.sp,
+                            color = zikriColors.accent,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(ZikriSpacing.sm))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Column {
                 Text(
@@ -1091,243 +1429,5 @@ fun getCategoryEmoji(id: String): String {
         "deceased" -> "🤍"
         "salaf_munajat" -> "🪔"
         else -> "🌿"
-    }
-}
-
-@Composable
-fun PrayerTimesHomeCard(
-    prayerUiState: PrayerTimesUiState?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isGlowing = LocalGlowingEnabled.current
-    val glowColor = LocalGlowColor.current
-    val settings = prayerUiState?.settings
-    val schedule = prayerUiState?.schedule
-
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .spiritualGlowBorder(
-                isGlowing = isGlowing,
-                glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(22.dp)
-            )
-            .testTag("home_prayer_card")
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.05f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
-                .padding(16.dp)
-        ) {
-            IslamicArabesqueWatermark(
-                modifier = Modifier
-                    .size(88.dp)
-                    .align(Alignment.CenterEnd),
-                color = glowColor,
-                alpha = 0.07f
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.AccessTime,
-                                contentDescription = "الصلاة والصيام",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = "الصلاة والصيام 🕌",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (settings != null && settings.isCitySelected && schedule != null) {
-                            val next = schedule.nextPrayerStatus
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.LocationOn,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "${settings.cityNameAr} • القادم: ${next.nextPrayer.titleAr} (${ArabicPrayerFormatter.formatTime12HourAr(next.nextPrayerTime)})",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = "اختر محافظتك في مصر لعرض مواقيت الصلاة دون إنترنت",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                ) {
-                    Text(
-                        text = if (settings?.isCitySelected == true && schedule != null) {
-                            prayerUiState.countdownText
-                        } else {
-                            "إعداد ←"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun DailyWorshipTrackerHomeCard(
-    trackerUiState: DailyTrackerUiState?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isGlowing = LocalGlowingEnabled.current
-    val glowColor = LocalGlowColor.current
-    val stats = trackerUiState?.dailyStats
-    val percent = stats?.completionPercent?.toInt() ?: 0
-    val completed = stats?.completedCount ?: 0
-
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .spiritualGlowBorder(
-                isGlowing = isGlowing,
-                glowColor = glowColor,
-                baseOutline = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(22.dp)
-            )
-            .testTag("home_tracker_card")
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.13f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "محاسبتي اليومية",
-                                tint = MaterialTheme.colorScheme.onSecondary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = "محاسبتي اليومية 📝",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (completed > 0) {
-                                "تم تسجيل $completed عملًا صالحًا اليوم • حفظ تلقائي محلي"
-                            } else {
-                                "تابع صلاتك وأذكارك وورد القرآن وأعمالك الصالحة يوميًا"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
-                ) {
-                    Text(
-                        text = if (completed > 0) "$percent%" else "سجّل ←",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
     }
 }

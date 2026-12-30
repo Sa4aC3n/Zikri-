@@ -7,9 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,6 +83,12 @@ import com.example.tracker.domain.DayCalendarInfo
 import com.example.tracker.domain.DefaultTrackerCatalog
 import com.example.tracker.domain.TrackerCalendarHelper
 import com.example.tracker.domain.TrackerInputType
+import com.example.ui.designsystem.LocalZikriColors
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriProgressIndicator
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
@@ -126,13 +135,13 @@ fun DailyWorshipTrackerScreen(
                     title = {
                         Column {
                             Text(
-                                text = "محاسبتي اليومية 📝",
+                                text = "محاسبتي اليومية",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "${uiState.currentMonthNameAr} ${uiState.selectedDate.year} • حفظ تلقائي محلي",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -702,25 +711,27 @@ private fun MonthAndDaySelectorCard(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(ZikriRadius.md),
                             color = bgColor,
                             border = if (borderColor != Color.Transparent) BorderStroke(1.2.dp, borderColor) else null,
                             modifier = Modifier
-                                .width(54.dp)
+                                .defaultMinSize(minWidth = 64.dp)
+                                .zikriPressScale(pressedScale = 0.95f)
                                 .clickable { onSelectDay(day) }
                                 .testTag("day_chip_${day.dateString}")
                         ) {
                             Column(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = day.dayOfWeekAr.take(6),
+                                    text = day.dayOfWeekAr,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.5.sp,
                                     maxLines = 1,
+                                    softWrap = false,
                                     color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
+                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f)
                                     } else if (day.isFriday) {
                                         AccentGold
                                     } else {
@@ -760,6 +771,7 @@ private fun MonthAndDaySelectorCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DailySummaryHeroCard(
     stats: DailySummaryStats,
@@ -767,18 +779,20 @@ private fun DailySummaryHeroCard(
     glowColor: Color
 ) {
     val percentInt = stats.completionPercent.roundToInt()
+    val zikriColors = LocalZikriColors.current
+    val shape = RoundedCornerShape(ZikriRadius.lg)
 
     Card(
-        shape = RoundedCornerShape(22.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .spiritualGlowBorder(
                 isGlowing = isGlowing,
                 glowColor = glowColor,
                 baseOutline = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(22.dp)
+                shape = shape
             )
             .testTag("tracker_daily_summary_card")
     ) {
@@ -788,20 +802,19 @@ private fun DailySummaryHeroCard(
                 .background(
                     brush = Brush.horizontalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.04f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
                             MaterialTheme.colorScheme.surface
                         )
                     )
                 )
-                .padding(16.dp)
+                .padding(ZikriSpacing.lg)
         ) {
             IslamicArabesqueWatermark(
                 modifier = Modifier
-                    .size(105.dp)
+                    .size(100.dp)
                     .align(Alignment.CenterEnd),
-                color = glowColor,
-                alpha = 0.07f
+                color = MaterialTheme.colorScheme.primary,
+                alpha = 0.045f
             )
 
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -810,7 +823,7 @@ private fun DailySummaryHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "ملخص إنجاز اليوم",
                             style = MaterialTheme.typography.titleMedium,
@@ -824,7 +837,7 @@ private fun DailySummaryHeroCard(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(ZikriRadius.md),
                         color = MaterialTheme.colorScheme.primary
                     ) {
                         Text(
@@ -839,27 +852,22 @@ private fun DailySummaryHeroCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                LinearProgressIndicator(
-                    progress = { (stats.completionPercent / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                ZikriProgressIndicator(
+                    progress = (stats.completionPercent / 100f).coerceIn(0f, 1f),
+                    height = 7.dp
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm)
                 ) {
                     SummaryMetricPill(
                         label = "مكتمل",
                         value = "${stats.completedCount}",
-                        containerColor = BadgeSahihBg,
-                        contentColor = BadgeSahihGreen,
+                        containerColor = zikriColors.successContainer,
+                        contentColor = zikriColors.success,
                         modifier = Modifier.weight(1f)
                     )
                     SummaryMetricPill(
@@ -872,7 +880,7 @@ private fun DailySummaryHeroCard(
                     SummaryMetricPill(
                         label = "غير مسجل",
                         value = "${stats.unrecordedCount}",
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
@@ -880,12 +888,16 @@ private fun DailySummaryHeroCard(
 
                 if (stats.categoryStats.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(stats.categoryStats, key = { it.categoryId }) { catStat ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        stats.categoryStats.forEach { catStat ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                shape = RoundedCornerShape(ZikriRadius.sm),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline)
                             ) {
                                 Text(
                                     text = "${catStat.categoryNameAr}: ${catStat.completedCount}/${if (catStat.eligibleDenominatorCount > 0) catStat.eligibleDenominatorCount else catStat.completedCount}",

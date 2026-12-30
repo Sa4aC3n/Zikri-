@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -86,6 +88,11 @@ import com.example.prayer.domain.PrayerNotificationConfig
 import com.example.prayer.domain.PrayerSettings
 import com.example.prayer.domain.PrayerSoundMode
 import com.example.prayer.domain.PrayerType
+import com.example.ui.designsystem.LocalZikriColors
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
@@ -134,13 +141,13 @@ fun PrayerTimesScreen(
                     title = {
                         Column {
                             Text(
-                                text = "مواقيت الصلاة 🕌",
+                                text = "مواقيت الصلاة",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "الصلاة والصيام • يعمل دون إنترنت",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -292,7 +299,7 @@ private fun EgyptCityOnboardingView(
                     )
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
-                            text = "اختر محافظتك أو مدينتك في مصر 🇪🇬",
+                            text = "اختر محافظتك أو مدينتك في مصر",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -395,20 +402,25 @@ private fun PrayerScheduleContent(
     onOpenIslamicLibraryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val zikriColors = LocalZikriColors.current
+    ZikriAdaptiveContainer(modifier = modifier.background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(horizontal = ZikriSpacing.lg, vertical = ZikriSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(ZikriSpacing.md)
     ) {
-        // 1. Location + Hijri & Gregorian Dates Header
+        // 1. Location + Hijri & Gregorian Dates Header (clean CalendarMonth vector icon)
         item {
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(ZikriRadius.lg),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(ZikriSpacing.lg)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -433,28 +445,39 @@ private fun PrayerScheduleContent(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            modifier = Modifier.clickable { onOpenSettingsClick() }
+                            shape = RoundedCornerShape(ZikriRadius.pill),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier
+                                .zikriPressScale()
+                                .clickable { onOpenSettingsClick() }
                         ) {
                             Text(
                                 text = "تغيير المدينة",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = "📅 ${schedule.hijriDateAr}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = schedule.hijriDateAr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = schedule.gregorianDateAr,
@@ -471,21 +494,23 @@ private fun PrayerScheduleContent(
             }
         }
 
-        // 2. Hero Next Prayer & Countdown Card
+        // 2. Signature Deep Sanctuary Emerald Hero Card (Rich calm forest container in Dark Mode)
         item {
             val nextStatus = schedule.nextPrayerStatus
+            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val heroStart = if (isDark) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary
+            val heroEnd = if (isDark) Color(0xFF0C2B23) else MaterialTheme.colorScheme.secondary
+            val heroContent = if (isDark) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary
             Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(ZikriRadius.xl),
+                colors = CardDefaults.cardColors(
+                    containerColor = heroStart,
+                    contentColor = heroContent
+                ),
+                border = if (isDark) BorderStroke(0.9.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .spiritualGlowBorder(
-                        isGlowing = isGlowing,
-                        glowColor = glowColor,
-                        baseOutline = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(24.dp)
-                    )
                     .testTag("next_prayer_hero_card")
             ) {
                 Box(
@@ -493,20 +518,16 @@ private fun PrayerScheduleContent(
                         .fillMaxWidth()
                         .background(
                             brush = Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.06f),
-                                    MaterialTheme.colorScheme.surface
-                                )
+                                colors = listOf(heroStart, heroEnd)
                             )
                         )
-                        .padding(20.dp)
+                        .padding(ZikriSpacing.xl)
                 ) {
                     IslamicArabesqueWatermark(
                         modifier = Modifier
-                            .size(130.dp)
+                            .size(140.dp)
                             .align(Alignment.CenterEnd),
-                        color = glowColor,
+                        color = heroContent,
                         alpha = 0.08f
                     )
 
@@ -517,15 +538,15 @@ private fun PrayerScheduleContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.primary
+                                shape = RoundedCornerShape(ZikriRadius.pill),
+                                color = heroContent.copy(alpha = 0.18f)
                             ) {
                                 Text(
                                     text = if (nextStatus.isTomorrow) "الصلاة القادمة (غدًا)" else "الصلاة القادمة",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = heroContent,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
                                 )
                             }
 
@@ -535,20 +556,20 @@ private fun PrayerScheduleContent(
                                 "بعد الشروق • قبل الظهر"
                             }
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+                                shape = RoundedCornerShape(ZikriRadius.pill),
+                                color = heroContent.copy(alpha = 0.12f)
                             ) {
                                 Text(
                                     text = currentLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = heroContent.copy(alpha = 0.9f),
                                     fontWeight = FontWeight.Medium,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(ZikriSpacing.lg))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -560,13 +581,13 @@ private fun PrayerScheduleContent(
                                     text = nextStatus.nextPrayer.subtitleAr,
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = heroContent
                                 )
                                 Text(
                                     text = ArabicPrayerFormatter.formatTime12HourAr(nextStatus.nextPrayerTime),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = heroContent.copy(alpha = 0.88f)
                                 )
                             }
 
@@ -575,38 +596,38 @@ private fun PrayerScheduleContent(
                                     text = countdownText,
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = heroContent
                                 )
                                 Text(
                                     text = remainingReadableAr,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = heroContent.copy(alpha = 0.82f)
                                 )
                             }
                         }
 
                         if (nextStatus.upcomingSunriseTime != null && sunriseCountdownText != null) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(ZikriSpacing.md))
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = AccentGold.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(ZikriRadius.md),
+                                color = heroContent.copy(alpha = 0.14f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = ZikriSpacing.md, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.WbSunny,
                                         contentDescription = null,
-                                        tint = AccentGold,
+                                        tint = zikriColors.accent,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = "شروق الشمس (نهاية وقت الفجر): ${ArabicPrayerFormatter.formatTime12HourAr(nextStatus.upcomingSunriseTime)} • خلال $sunriseCountdownText",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = heroContent,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
@@ -778,7 +799,7 @@ private fun PrayerScheduleContent(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "الصيام والسنن والتقويم الهجري 🌙",
+                            text = "الصيام والسنن والتقويم الهجري",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -827,7 +848,7 @@ private fun PrayerScheduleContent(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "المكتبة الإسلامية الموثقة 📚",
+                            text = "المكتبة الإسلامية الموثقة",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -859,6 +880,7 @@ private fun PrayerScheduleContent(
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
+    }
     }
 }
 

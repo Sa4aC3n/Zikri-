@@ -107,7 +107,7 @@ fun FastingCalendarScreen(
                     title = {
                         Column {
                             Text(
-                                text = "الصيام والسنن والتقويم الهجري 🌙",
+                                text = "الصيام والسنن والتقويم الهجري",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )

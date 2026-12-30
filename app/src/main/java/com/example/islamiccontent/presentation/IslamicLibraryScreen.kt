@@ -56,9 +56,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.islamiccontent.domain.IslamicLibraryItem
 import com.example.islamiccontent.domain.LibraryCategory
 import com.example.islamiccontent.domain.LibraryContentType
+import com.example.ui.designsystem.ZikriEmptyState
+import com.example.ui.designsystem.ZikriRadius
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
+import com.example.ui.theme.ZikriReadingFontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +80,7 @@ fun IslamicLibraryScreen(
                     title = {
                         Column {
                             Text(
-                                text = "المكتبة الإسلامية الموثقة 📚",
+                                text = "المكتبة الإسلامية الموثقة",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -202,11 +205,10 @@ fun IslamicLibraryScreen(
 
                     if (uiState.filteredItems.isEmpty()) {
                         item {
-                            Text(
-                                text = "لا توجد نصوص مطابقة لعوامل التصفية الحالية.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(24.dp)
+                            ZikriEmptyState(
+                                icon = Icons.Default.Search,
+                                title = "لا توجد نصوص مطابقة",
+                                subtitle = "جرّب تغيير نوع المحتوى أو التصنيف الموضوعي أو مسح نص البحث."
                             )
                         }
                     } else {
@@ -304,10 +306,12 @@ private fun IslamicLibraryItemCard(
 
             Text(
                 text = item.fullTextAr,
-                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = ZikriReadingFontFamily,
+                fontSize = 18.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 24.sp
+                lineHeight = 32.sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Row(

@@ -116,7 +116,7 @@ fun PrayerSettingsScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "إعدادات مواقيت الصلاة ⚙️",
+                            text = "إعدادات مواقيت الصلاة",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -172,7 +172,7 @@ fun PrayerSettingsScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "تخصيص إشعارات الصلوات الخمس 🔔",
+                                    text = "تخصيص إشعارات الصلوات الخمس",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -189,7 +189,7 @@ fun PrayerSettingsScreen(
 
                 // 1. Location & City Section
                 item {
-                    SectionHeader(title = "المحافظة والمدينة (الدولة الافتراضية: مصر 🇪🇬)")
+                    SectionHeader(title = "المحافظة والمدينة (الدولة الافتراضية: مصر)")
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -307,7 +307,7 @@ fun PrayerSettingsScreen(
 
                 // 2. Calculation Method Section
                 item {
-                    SectionHeader(title = "طريقة حساب المواقيت 📐")
+                    SectionHeader(title = "طريقة حساب المواقيت")
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -352,7 +352,7 @@ fun PrayerSettingsScreen(
 
                 // 3. Madhab Section (Asr calculation)
                 item {
-                    SectionHeader(title = "المذهب الفقهي لحساب العصر 📖")
+                    SectionHeader(title = "المذهب الفقهي لحساب العصر")
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -402,7 +402,7 @@ fun PrayerSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SectionHeader(title = "ضبط الدقائق يدويًا (تقديم / تأخير) ⏱️")
+                        SectionHeader(title = "ضبط الدقائق يدويًا (تقديم / تأخير)")
                         if (settings.adjustments.hasAnyAdjustment()) {
                             TextButton(onClick = viewModel::resetAdjustments) {
                                 Icon(

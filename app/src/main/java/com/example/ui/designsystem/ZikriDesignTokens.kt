@@ -29,12 +29,22 @@ object ZikriSpacing {
  * Consistent corner-radius tokens for cards, dialogs, pills, and buttons.
  */
 object ZikriRadius {
-    val sm: Dp = 12.dp
-    val md: Dp = 16.dp
+    val sm: Dp = 10.dp
+    val md: Dp = 14.dp
     val lg: Dp = 20.dp
-    val xl: Dp = 24.dp
-    val xxl: Dp = 28.dp
+    val xl: Dp = 26.dp
+    val xxl: Dp = 26.dp
     val pill: Dp = 999.dp
+}
+
+/**
+ * Controlled elevation tokens favoring hairline borders over heavy shadows.
+ */
+object ZikriElevation {
+    val none: Dp = 0.dp
+    val subtle: Dp = 1.dp
+    val raised: Dp = 3.dp
+    val modal: Dp = 8.dp
 }
 
 /**

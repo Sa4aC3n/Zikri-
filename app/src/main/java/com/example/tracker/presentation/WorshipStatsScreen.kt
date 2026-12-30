@@ -104,7 +104,7 @@ fun WorshipStatsScreen(
                     title = {
                         Column {
                             Text(
-                                text = "إحصائيات محاسبتي 📊",
+                                text = "إحصائيات محاسبتي",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -266,7 +266,7 @@ fun WorshipStatsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "🌿 هذه الإحصائيات وسيلة هادئة للمتابعة والتشجيع الشخصي فقط؛ فالمهام غير المسجلة وصيام النوافل لا تُحتسب نقصًا أبدًا.",
+                            text = "هذه الإحصائيات وسيلة هادئة للمتابعة والتشجيع الشخصي فقط؛ فالمهام غير المسجلة وصيام النوافل لا تُحتسب نقصًا أبدًا.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

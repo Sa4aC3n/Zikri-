@@ -1,47 +1,41 @@
 package com.example.presentation.favorites
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.presentation.components.DhikrCard
 import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriEmptyState
+import com.example.ui.designsystem.ZikriLoadingState
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.ZikriTopBar
+import com.example.ui.designsystem.rememberZikriLayoutMetrics
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
@@ -50,78 +44,49 @@ fun FavoritesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fontScale by viewModel.fontScale.collectAsStateWithLifecycle()
+    val layoutMetrics = rememberZikriLayoutMetrics()
+    val hPad = layoutMetrics.horizontalPadding
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "الأذكار المفضلة ❤️",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
+                ZikriTopBar(
+                    title = "الأذكار المفضلة",
+                    subtitle = if (uiState.favorites.isNotEmpty()) "${uiState.favorites.size} ذكر محفوظ" else null
                 )
             },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             modifier = modifier.testTag("favorites_screen")
         ) { paddingValues ->
             if (uiState.isLoading) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues),
+                        .padding(paddingValues)
+                        .background(MaterialTheme.colorScheme.background),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    ZikriLoadingState(label = "جارٍ تحميل المفضلة...")
                 }
             } else if (uiState.favorites.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
-                        .padding(24.dp),
+                        .background(MaterialTheme.colorScheme.background),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(80.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "لا توجد أذكار في المفضلة حتى الآن",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "يمكنك إضافة أي ذكر إلى المفضلة بالضغط على علامة القلب ❤️ لتصل إليه سريعًا في أي وقت.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    ZikriEmptyState(
+                        icon = Icons.Default.FavoriteBorder,
+                        title = "لا توجد أذكار في المفضلة حتى الآن",
+                        subtitle = "يمكنك حفظ أي ذكر أو دعاء عبر الضغط على رمز القلب لتصل إليه سريعًا في أي وقت."
+                    )
                 }
             } else {
                 ZikriAdaptiveContainer(
+                    metrics = layoutMetrics,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -131,15 +96,28 @@ fun FavoritesScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(MaterialTheme.colorScheme.background),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
+                        contentPadding = PaddingValues(top = ZikriSpacing.sm, bottom = 92.dp)
                     ) {
                         items(uiState.favorites, key = { it.id }) { item ->
-                            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            Box(modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)) {
                                 DhikrCard(
                                     item = item,
                                     fontSizeMultiplier = fontScale,
                                     onCardClick = { onDhikrClick(item.id) },
-                                    onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                    onToggleFavorite = {
+                                        viewModel.toggleFavorite(item)
+                                        scope.launch {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            val result = snackbarHostState.showSnackbar(
+                                                message = "تمت إزالة الذكر من المفضلة",
+                                                actionLabel = "تراجع",
+                                                duration = SnackbarDuration.Short
+                                            )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                viewModel.toggleFavorite(item.copy(isFavorite = false))
+                                            }
+                                        }
+                                    },
                                     onIncrementCounter = { viewModel.incrementCounter(item) }
                                 )
                             }

@@ -54,8 +54,10 @@ import androidx.compose.ui.unit.sp
 import com.example.prayer.domain.PrayerType
 import com.example.prayer.domain.VerifiedPrayerContent
 import com.example.prayer.domain.VerifiedPrayerContentCatalog
+import com.example.ui.designsystem.ZikriRadius
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
+import com.example.ui.theme.ZikriReadingFontFamily
 import kotlinx.coroutines.launch
 
 /**
@@ -198,8 +200,9 @@ fun PrayerContentDetailScreen(
 
                                 Text(
                                     text = content.fullTextAr,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    lineHeight = 36.sp,
+                                    fontFamily = ZikriReadingFontFamily,
+                                    fontSize = 22.sp,
+                                    lineHeight = 40.sp,
                                     textAlign = TextAlign.Start,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.testTag("content_detail_full_text")

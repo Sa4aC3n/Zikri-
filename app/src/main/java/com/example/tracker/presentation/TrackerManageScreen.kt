@@ -167,7 +167,7 @@ fun TrackerManageScreen(
                     title = {
                         Column {
                             Text(
-                                text = "تخصيص محاسبتي والتذكيرات ⚙️",
+                                text = "تخصيص محاسبتي والتذكيرات",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )

@@ -57,6 +57,7 @@ import com.example.islamiccontent.domain.LibraryContentType
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.BadgeSahihBg
 import com.example.ui.theme.BadgeSahihGreen
+import com.example.ui.theme.ZikriReadingFontFamily
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -205,8 +206,10 @@ fun IslamicLibraryDetailScreen(
 
                                 Text(
                                     text = current.fullTextAr,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    lineHeight = 36.sp,
+                                    fontFamily = ZikriReadingFontFamily,
+                                    fontSize = 22.sp,
+                                    lineHeight = 40.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.testTag("library_detail_full_text")
                                 )
                             }

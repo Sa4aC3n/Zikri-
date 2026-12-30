@@ -36,11 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -84,9 +82,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.util.FeedbackHelper
 import com.example.ui.designsystem.LocalReducedMotion
+import com.example.ui.designsystem.LocalZikriColors
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.zikriPressScale
 import com.example.ui.theme.IslamicArabesqueWatermark
 import com.example.ui.theme.LocalGlowColor
 import com.example.ui.theme.LocalGlowingEnabled
+import com.example.ui.theme.ZikriReadingFontFamily
 import com.example.ui.theme.spiritualGlowBorder
 import kotlinx.coroutines.launch
 import kotlin.math.cos
@@ -104,45 +108,42 @@ fun DigitalSebhaScreen(
     val isGlowing = LocalGlowingEnabled.current
     val glowColor = LocalGlowColor.current
     val reducedMotion = LocalReducedMotion.current
+    val zikriColors = LocalZikriColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showResetDialog by remember { mutableStateOf(false) }
 
-    // Pulsing aura animation when glowing enabled (respects system Reduce Motion & low-RAM devices)
     val pulseAlpha = if (isGlowing && !reducedMotion) {
         val infiniteTransition = rememberInfiniteTransition(label = "sebha_glow")
         val animated by infiniteTransition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 0.75f,
+            initialValue = 0.22f,
+            targetValue = 0.55f,
             animationSpec = infiniteRepeatable(
-                animation = tween(1800, easing = FastOutSlowInEasing),
+                animation = tween(2200, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "pulse_alpha"
         )
         animated
     } else {
-        0.45f
+        0.38f
     }
 
-    // Button tap scale effect
     val scaleAnim = remember { Animatable(1f) }
 
     fun handleBeadTap() {
-        scope.launch {
-            scaleAnim.animateTo(0.93f, spring(dampingRatio = 0.4f, stiffness = 600f))
-            scaleAnim.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 400f))
+        if (!reducedMotion) {
+            scope.launch {
+                scaleAnim.animateTo(0.94f, spring(dampingRatio = 0.55f, stiffness = 560f))
+                scaleAnim.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 420f))
+            }
         }
         val willReachTarget = uiState.targetCount > 0 && (uiState.sessionCount + 1 >= uiState.targetCount)
         if (isVibrationEnabled) {
             FeedbackHelper.triggerVibration(context, isStrong = willReachTarget)
         }
-        viewModel.onBeadTap(
-            onTargetReached = {
-                // Haptic already triggered
-            }
-        )
+        viewModel.onBeadTap(onTargetReached = {})
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -152,15 +153,14 @@ fun DigitalSebhaScreen(
                     title = {
                         Column {
                             Text(
-                                text = "السبحة الذكية المطورة ✨",
-                                style = MaterialTheme.typography.titleMedium,
+                                text = "السبحة الإلكترونية",
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "عدّاد تسبيح تفاعلي متزامن مع إنجازاتك اليومية",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 11.sp
+                                text = "عدّاد تسبيح هادئ متزامن مع إنجازاتك اليومية",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     },
@@ -194,293 +194,277 @@ fun DigitalSebhaScreen(
                     .padding(paddingValues)
                     .background(MaterialTheme.colorScheme.background)
             ) {
-                // Procedural Arabesque Watermark
                 IslamicArabesqueWatermark(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.primary,
-                    alpha = 0.045f
+                    alpha = 0.035f
                 )
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
+                ZikriAdaptiveContainer(modifier = Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = ZikriSpacing.lg),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // 1. Preset Dhikr Chips (Horizontal scroll)
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(uiState.presets) { preset ->
-                                val isSelected = uiState.currentDhikrText == preset
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { viewModel.selectPreset(preset) },
-                                    label = {
-                                        Text(
-                                            text = preset,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 12.sp
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary
-                                    ),
-                                    border = if (isSelected && isGlowing) {
-                                        BorderStroke(1.5.dp, glowColor)
-                                    } else null
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // 2. Target Selector Pills (33, 100, 1000, حر)
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            val targets = listOf(
-                                33 to "٣٣",
-                                100 to "١٠٠",
-                                1000 to "١٠٠٠",
-                                0 to "حر ∞"
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            // Preset Dhikr Chips
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(modifier = Modifier.padding(3.dp)) {
-                                    targets.forEach { (targetVal, label) ->
-                                        val isSelected = uiState.targetCount == targetVal
-                                        Surface(
-                                            onClick = { viewModel.setTarget(targetVal) },
-                                            shape = RoundedCornerShape(20.dp),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                            modifier = Modifier.height(34.dp)
-                                        ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier.padding(horizontal = 14.dp)
+                                items(uiState.presets) { preset ->
+                                    val isSelected = uiState.currentDhikrText == preset
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { viewModel.selectPreset(preset) },
+                                        label = {
+                                            Text(
+                                                text = preset,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(ZikriRadius.pill),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                                        )
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Target Selector Segmented Pill (33, 100, 1000, حر)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val targets = listOf(
+                                    33 to "٣٣",
+                                    100 to "١٠٠",
+                                    1000 to "١٠٠٠",
+                                    0 to "حر ∞"
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(ZikriRadius.pill),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline)
+                                ) {
+                                    Row(modifier = Modifier.padding(3.dp)) {
+                                        targets.forEach { (targetVal, label) ->
+                                            val isSelected = uiState.targetCount == targetVal
+                                            Surface(
+                                                onClick = { viewModel.setTarget(targetVal) },
+                                                shape = RoundedCornerShape(ZikriRadius.pill),
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                modifier = Modifier.height(34.dp)
                                             ) {
-                                                Text(
-                                                    text = label,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                                ) {
+                                                    Text(
+                                                        text = label,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(ZikriSpacing.md))
 
-                        // 3. Current Selected Dhikr Vocalized Display Card
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .spiritualGlowBorder(
-                                    isGlowing = isGlowing,
-                                    glowColor = glowColor,
-                                    baseOutline = MaterialTheme.colorScheme.outline
-                                )
-                        ) {
-                            Column(
+                            // Current Dhikr Display in Amiri Reading Font
+                            val cardShape = RoundedCornerShape(ZikriRadius.lg)
+                            Card(
+                                shape = cardShape,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .spiritualGlowBorder(
+                                        isGlowing = isGlowing,
+                                        glowColor = glowColor,
+                                        baseOutline = MaterialTheme.colorScheme.outline,
+                                        shape = cardShape
+                                    )
                             ) {
-                                Text(
-                                    text = "«${uiState.currentDhikrText}»",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                    lineHeight = 28.sp
-                                )
-                            }
-                        }
-                    }
-
-                    // 4. Central Futuristic Glowing Dial & Large Counter Button
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(260.dp)
-                            .scale(scaleAnim.value)
-                            .clip(CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { handleBeadTap() }
-                            )
-                            .testTag("sebha_tap_circle")
-                    ) {
-                        val primaryColor = MaterialTheme.colorScheme.primary
-                        val outlineColor = MaterialTheme.colorScheme.outline
-                        val target = uiState.targetCount
-                        val count = uiState.sessionCount
-
-                        // Canvas Drawing Beads and Arc
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val center = Offset(size.width / 2f, size.height / 2f)
-                            val radius = size.width / 2f - 16.dp.toPx()
-
-                            // Outer track
-                            drawCircle(
-                                color = outlineColor.copy(alpha = 0.15f),
-                                radius = radius,
-                                center = center,
-                                style = Stroke(width = 6.dp.toPx())
-                            )
-
-                            // Active Arc Progress
-                            if (target > 0) {
-                                val sweepAngle = (count.toFloat() / target.toFloat()).coerceIn(0f, 1f) * 360f
-                                drawArc(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            primaryColor,
-                                            if (isGlowing) glowColor else primaryColor,
-                                            primaryColor
-                                        )
-                                    ),
-                                    startAngle = -90f,
-                                    sweepAngle = sweepAngle,
-                                    useCenter = false,
-                                    topLeft = Offset(center.x - radius, center.y - radius),
-                                    size = Size(radius * 2, radius * 2),
-                                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-                                )
-                            }
-
-                            // 33 Beads distribution around the dial
-                            val totalBeads = 33
-                            for (i in 0 until totalBeads) {
-                                val angleDeg = (i * (360f / totalBeads)) - 90f
-                                val angleRad = Math.toRadians(angleDeg.toDouble())
-                                val beadRadius = radius
-                                val beadCenter = Offset(
-                                    (center.x + beadRadius * cos(angleRad)).toFloat(),
-                                    (center.y + beadRadius * sin(angleRad)).toFloat()
-                                )
-
-                                val isPassed = if (target > 0) {
-                                    val progressFraction = count.toFloat() / target.toFloat()
-                                    val beadFraction = i.toFloat() / totalBeads.toFloat()
-                                    progressFraction >= beadFraction
-                                } else {
-                                    (count % totalBeads) >= i
-                                }
-
-                                drawCircle(
-                                    color = if (isPassed) {
-                                        if (isGlowing) glowColor else primaryColor
-                                    } else {
-                                        outlineColor.copy(alpha = 0.3f)
-                                    },
-                                    radius = if (isPassed) 4.5.dp.toPx() else 3.dp.toPx(),
-                                    center = beadCenter
-                                )
-                            }
-                        }
-
-                        // Inner Center Circle
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                width = if (isGlowing) 2.dp else 1.dp,
-                                color = if (isGlowing) glowColor.copy(alpha = pulseAlpha) else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                            ),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(200.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                // Lap Badge
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = ZikriSpacing.lg, vertical = 14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "الدورة: ${uiState.lapCount}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        text = "«${uiState.currentDhikrText}»",
+                                        fontFamily = ZikriReadingFontFamily,
+                                        fontSize = 21.sp,
+                                        lineHeight = 36.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+
+                        // Central Tactile Sanctuary Dial
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(258.dp)
+                                .scale(scaleAnim.value)
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { handleBeadTap() }
+                                )
+                                .testTag("sebha_tap_circle")
+                        ) {
+                            val primaryColor = MaterialTheme.colorScheme.primary
+                            val accentGold = zikriColors.accent
+                            val outlineColor = MaterialTheme.colorScheme.outline
+                            val target = uiState.targetCount
+                            val count = uiState.sessionCount
+
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = size.width / 2f - 16.dp.toPx()
+
+                                drawCircle(
+                                    color = outlineColor.copy(alpha = 0.45f),
+                                    radius = radius,
+                                    center = center,
+                                    style = Stroke(width = 5.dp.toPx())
+                                )
+
+                                if (target > 0) {
+                                    val sweepAngle = (count.toFloat() / target.toFloat()).coerceIn(0f, 1f) * 360f
+                                    drawArc(
+                                        brush = Brush.sweepGradient(
+                                            listOf(primaryColor, accentGold, primaryColor)
+                                        ),
+                                        startAngle = -90f,
+                                        sweepAngle = sweepAngle,
+                                        useCenter = false,
+                                        topLeft = Offset(center.x - radius, center.y - radius),
+                                        size = Size(radius * 2, radius * 2),
+                                        style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round)
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(4.dp))
+                                val totalBeads = 33
+                                for (i in 0 until totalBeads) {
+                                    val angleDeg = (i * (360f / totalBeads)) - 90f
+                                    val angleRad = Math.toRadians(angleDeg.toDouble())
+                                    val beadCenter = Offset(
+                                        (center.x + radius * cos(angleRad)).toFloat(),
+                                        (center.y + radius * sin(angleRad)).toFloat()
+                                    )
 
-                                // Large Number Display
-                                Text(
-                                    text = "${uiState.sessionCount}",
-                                    fontSize = 54.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textAlign = TextAlign.Center
-                                )
+                                    val isPassed = if (target > 0) {
+                                        val progressFraction = count.toFloat() / target.toFloat()
+                                        val beadFraction = i.toFloat() / totalBeads.toFloat()
+                                        progressFraction >= beadFraction
+                                    } else {
+                                        (count % totalBeads) >= i
+                                    }
 
-                                Text(
-                                    text = if (uiState.targetCount > 0) "الهدف: ${uiState.targetCount}" else "تسبيح مفتوح",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                    drawCircle(
+                                        color = if (isPassed) {
+                                            if (i % 11 == 0) accentGold else primaryColor
+                                        } else {
+                                            outlineColor.copy(alpha = 0.5f)
+                                        },
+                                        radius = if (isPassed) 4.2.dp.toPx() else 2.8.dp.toPx(),
+                                        center = beadCenter
+                                    )
+                                }
+                            }
 
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "المس للتسبيح 🤲",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    width = if (isGlowing) 1.5.dp else 1.dp,
+                                    color = if (isGlowing) glowColor.copy(alpha = pulseAlpha) else MaterialTheme.colorScheme.outline
+                                ),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier.size(198.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(ZikriSpacing.lg),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(ZikriRadius.pill),
+                                        color = zikriColors.accent.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = "الدورة: ${uiState.lapCount}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = zikriColors.accent,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Text(
+                                        text = "${uiState.sessionCount}",
+                                        fontSize = 52.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textAlign = TextAlign.Center
+                                    )
+
+                                    Text(
+                                        text = if (uiState.targetCount > 0) "الهدف: ${uiState.targetCount}" else "تسبيح مفتوح",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "المس الدائرة للتسبيح",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    // 5. Bottom Info Bar: Total Session Counter & Offline Persistence notice
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                        // Bottom Session Summary Bar
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(ZikriRadius.lg),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = ZikriSpacing.lg)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = ZikriSpacing.lg, vertical = ZikriSpacing.md),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -500,16 +484,15 @@ fun DigitalSebhaScreen(
 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Default.Info,
+                                        imageVector = Icons.Default.Lock,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "مُسجل في إحصائياتك المحلية 🔒",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 11.sp,
+                                        text = "محفوظ محليًا في إحصائياتك",
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -518,7 +501,6 @@ fun DigitalSebhaScreen(
                     }
                 }
 
-                // Celebration Overlay when Target Reached
                 AnimatedVisibility(
                     visible = uiState.showCelebration,
                     enter = scaleIn() + fadeIn(),
@@ -526,24 +508,33 @@ fun DigitalSebhaScreen(
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     Card(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(ZikriRadius.xl),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, zikriColors.accent.copy(alpha = 0.45f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                         modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .padding(16.dp)
-                            .spiritualGlowBorder(
-                                isGlowing = true,
-                                glowColor = glowColor,
-                                baseOutline = MaterialTheme.colorScheme.primary
-                            )
+                            .fillMaxWidth(0.86f)
+                            .padding(ZikriSpacing.lg)
                     ) {
                         Column(
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(ZikriSpacing.xxl),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(text = "🌟", fontSize = 46.sp)
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = zikriColors.accent.copy(alpha = 0.16f),
+                                modifier = Modifier.size(64.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.WorkspacePremium,
+                                        contentDescription = null,
+                                        tint = zikriColors.accent,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(ZikriSpacing.md))
                             Text(
                                 text = "مبارك! أتممت الدورة ${uiState.lapCount}",
                                 style = MaterialTheme.typography.titleLarge,
@@ -552,22 +543,28 @@ fun DigitalSebhaScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "أكملت ${uiState.targetCount} تسبيحة بحمد الله وفضله، وسُجّلت في وردك اليومي",
+                                text = "أكملت ${uiState.targetCount} تسبيحة بحمد الله وفضله، وسُجّلت في وردك اليومي.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(ZikriSpacing.xl))
                             Surface(
                                 onClick = { viewModel.dismissCelebration() },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(ZikriRadius.md),
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(44.dp)
+                                    .height(46.dp)
+                                    .zikriPressScale()
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text("متابعة التسبيح 🤲", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "متابعة التسبيح",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -576,10 +573,10 @@ fun DigitalSebhaScreen(
             }
         }
 
-        // Reset Dialog
         if (showResetDialog) {
             AlertDialog(
                 onDismissRequest = { showResetDialog = false },
+                shape = RoundedCornerShape(ZikriRadius.xl),
                 title = { Text("إعادة ضبط السبحة", fontWeight = FontWeight.Bold) },
                 text = { Text("هل ترغب في إعادة ضبط العداد الحالي للدورة الحالية فقط، أم تصفير الجلسة بالكامل؟") },
                 confirmButton = {

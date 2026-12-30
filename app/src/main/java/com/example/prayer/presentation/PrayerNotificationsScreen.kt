@@ -143,7 +143,7 @@ fun PrayerNotificationsScreen(
                     title = {
                         Column {
                             Text(
-                                text = "إشعارات الصلوات الخمس 🔔",
+                                text = "إشعارات الصلوات الخمس",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )

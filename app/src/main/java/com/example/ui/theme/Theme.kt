@@ -284,20 +284,20 @@ fun ZikriTheme(
     val semanticColors = ZikriSemanticColors(
         primary = colorScheme.primary,
         secondary = colorScheme.secondary,
-        accent = if (darkTheme) Color(0xFF38BDF8) else Color(0xFF0284C7),
+        accent = if (darkTheme) AccentGoldDark else AccentGold,
         background = colorScheme.background,
         surface = colorScheme.surface,
         cardBackground = colorScheme.surface,
-        cardGlassTint = colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.06f),
+        cardGlassTint = colorScheme.primary.copy(alpha = if (darkTheme) 0.09f else 0.045f),
         primaryText = colorScheme.onSurface,
         secondaryText = colorScheme.onSurfaceVariant,
         border = colorScheme.outline,
-        success = if (darkTheme) Color(0xFF34D399) else Color(0xFF059669),
-        successContainer = if (darkTheme) Color(0xFF064E3B) else Color(0xFFD1FAE5),
-        warning = if (darkTheme) Color(0xFFFBBF24) else Color(0xFFD97706),
-        warningContainer = if (darkTheme) Color(0xFF451A03) else Color(0xFFFEF3C7),
-        error = if (darkTheme) Color(0xFFF87171) else Color(0xFFDC2626),
-        errorContainer = if (darkTheme) Color(0xFF450A0A) else Color(0xFFFEE2E2)
+        success = if (darkTheme) Color(0xFF34D399) else BadgeSahihGreen,
+        successContainer = if (darkTheme) Color(0xFF0D3B2E) else BadgeSahihBg,
+        warning = if (darkTheme) Color(0xFFFBBF24) else BadgeHasanYellow,
+        warningContainer = if (darkTheme) Color(0xFF3E2A0B) else BadgeHasanBg,
+        error = if (darkTheme) Color(0xFFF87171) else Color(0xFFB91C1C),
+        errorContainer = if (darkTheme) Color(0xFF421417) else Color(0xFFFDECEC)
     )
 
     CompositionLocalProvider(
@@ -360,30 +360,31 @@ fun IslamicArabesqueWatermark(
 }
 
 /**
- * Modifier for glowing card borders that react dynamically to the theme and glow state.
+ * Refined quiet-luxury card border:
+ * Avoids loud neon wireframes in Light Mode while preserving a calm subtle sheen when glowing is on.
  */
 fun Modifier.spiritualGlowBorder(
     isGlowing: Boolean,
     glowColor: Color,
     baseOutline: Color,
     shape: Shape = RoundedCornerShape(20.dp),
-    strokeWidth: Dp = 1.2.dp
+    strokeWidth: Dp = 0.9.dp
 ): Modifier = if (isGlowing) {
     this.border(
         width = strokeWidth,
         brush = Brush.linearGradient(
             colors = listOf(
-                glowColor.copy(alpha = 0.65f),
-                baseOutline.copy(alpha = 0.25f),
-                glowColor.copy(alpha = 0.45f)
+                glowColor.copy(alpha = 0.28f),
+                baseOutline.copy(alpha = 0.85f),
+                glowColor.copy(alpha = 0.20f)
             )
         ),
         shape = shape
     )
 } else {
     this.border(
-        width = 1.dp,
-        color = baseOutline.copy(alpha = 0.45f),
+        width = 0.8.dp,
+        color = baseOutline.copy(alpha = 0.9f),
         shape = shape
     )
 }

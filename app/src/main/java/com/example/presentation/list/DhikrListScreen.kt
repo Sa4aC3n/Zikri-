@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,10 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -43,11 +43,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.presentation.components.DhikrCard
+import com.example.ui.designsystem.ZikriAdaptiveContainer
+import com.example.ui.designsystem.ZikriEmptyState
+import com.example.ui.designsystem.ZikriLoadingState
+import com.example.ui.designsystem.ZikriRadius
+import com.example.ui.designsystem.ZikriSpacing
+import com.example.ui.designsystem.rememberZikriLayoutMetrics
+import com.example.ui.designsystem.zikriPressScale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +67,8 @@ fun DhikrListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fontScale by viewModel.fontScale.collectAsStateWithLifecycle()
+    val layoutMetrics = rememberZikriLayoutMetrics()
+    val hPad = layoutMetrics.horizontalPadding
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
@@ -70,11 +79,13 @@ fun DhikrListScreen(
                             Text(
                                 text = uiState.categoryTitle,
                                 style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${uiState.items.size} نصوص موثقة",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -101,123 +112,164 @@ fun DhikrListScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues),
+                        .padding(paddingValues)
+                        .background(MaterialTheme.colorScheme.background),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    ZikriLoadingState(label = "جارٍ تحميل الأذكار...")
                 }
             } else {
-                LazyColumn(
+                ZikriAdaptiveContainer(
+                    metrics = layoutMetrics,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
-                        .background(MaterialTheme.colorScheme.background),
-                    contentPadding = PaddingValues(bottom = 32.dp)
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
-                    // Start Full Wird Action Card
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Row(
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentPadding = PaddingValues(bottom = 32.dp)
+                    ) {
+                        // Start Full Wird Focal Card
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(ZikriRadius.lg),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = hPad, vertical = ZikriSpacing.sm)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "قراءة الورد كاملًا مع العداد",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "التنقل بين الأذكار بسلاسة ومتابعة الإنجاز",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                                    )
-                                }
-
-                                Button(
-                                    onClick = onStartFullWird,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(ZikriSpacing.lg),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("ابدأ الورد", fontWeight = FontWeight.Bold)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "قراءة الورد كاملًا مع العداد",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = "التنقل بين الأذكار بسلاسة ومتابعة الإنجاز",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.width(ZikriSpacing.md))
+
+                                    Button(
+                                        onClick = onStartFullWird,
+                                        shape = RoundedCornerShape(ZikriRadius.md),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 42.dp)
+                                            .zikriPressScale()
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "ابدأ الورد",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    // Filter Chips Row
-                    item {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            item {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == "ALL",
-                                    onClick = { viewModel.setFilter("ALL") },
-                                    label = { Text("الكل (${uiState.items.size})") }
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == "SAHIH",
-                                    onClick = { viewModel.setFilter("SAHIH") },
-                                    label = { Text("حديث صحيح") }
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == "QURAN",
-                                    onClick = { viewModel.setFilter("QURAN") },
-                                    label = { Text("من القرآن الكريم") }
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == "GENERAL",
-                                    onClick = { viewModel.setFilter("GENERAL") },
-                                    label = { Text("مأثور وعام") }
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == "FAVORITES",
-                                    onClick = { viewModel.setFilter("FAVORITES") },
-                                    label = { Text("المفضلة ❤️") }
-                                )
+                        // Filter Chips Row
+                        item {
+                            val chipColors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary
+                            )
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = hPad, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(ZikriSpacing.sm)
+                            ) {
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == "ALL",
+                                        onClick = { viewModel.setFilter("ALL") },
+                                        label = { Text("الكل (${uiState.items.size})") },
+                                        colors = chipColors,
+                                        shape = RoundedCornerShape(ZikriRadius.pill)
+                                    )
+                                }
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == "SAHIH",
+                                        onClick = { viewModel.setFilter("SAHIH") },
+                                        label = { Text("حديث صحيح") },
+                                        colors = chipColors,
+                                        shape = RoundedCornerShape(ZikriRadius.pill)
+                                    )
+                                }
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == "QURAN",
+                                        onClick = { viewModel.setFilter("QURAN") },
+                                        label = { Text("من القرآن الكريم") },
+                                        colors = chipColors,
+                                        shape = RoundedCornerShape(ZikriRadius.pill)
+                                    )
+                                }
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == "GENERAL",
+                                        onClick = { viewModel.setFilter("GENERAL") },
+                                        label = { Text("مأثور وعام") },
+                                        colors = chipColors,
+                                        shape = RoundedCornerShape(ZikriRadius.pill)
+                                    )
+                                }
+                                item {
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == "FAVORITES",
+                                        onClick = { viewModel.setFilter("FAVORITES") },
+                                        label = { Text("المفضلة") },
+                                        colors = chipColors,
+                                        shape = RoundedCornerShape(ZikriRadius.pill)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    // Dhikr Items
-                    items(uiState.filteredItems, key = { it.id }) { item ->
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                            DhikrCard(
-                                item = item,
-                                fontSizeMultiplier = fontScale,
-                                onCardClick = { onDhikrClick(item.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(item) },
-                                onIncrementCounter = { viewModel.incrementCounter(item) }
-                            )
+                        if (uiState.filteredItems.isEmpty()) {
+                            item {
+                                ZikriEmptyState(
+                                    icon = Icons.Default.FilterList,
+                                    title = "لا توجد نصوص ضمن هذا التصنيف",
+                                    subtitle = "اختر «الكل» لعرض جميع أذكار هذا القسم."
+                                )
+                            }
+                        } else {
+                            items(uiState.filteredItems, key = { it.id }) { item ->
+                                Box(modifier = Modifier.padding(horizontal = hPad, vertical = 6.dp)) {
+                                    DhikrCard(
+                                        item = item,
+                                        fontSizeMultiplier = fontScale,
+                                        onCardClick = { onDhikrClick(item.id) },
+                                        onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                        onIncrementCounter = { viewModel.incrementCounter(item) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
